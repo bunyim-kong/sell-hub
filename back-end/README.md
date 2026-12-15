@@ -1,3 +1,47 @@
+# Sell Room backend
+
+Use PHP and Composer from this directory. For a fresh local database, copy `.env.example` to `.env`, configure SQLite or MySQL, and run the following commands.
+
+```sh
+composer install
+php artisan key:generate
+php artisan migrate
+php artisan db:seed
+php artisan serve
+```
+
+The default seeder creates demo accounts in local and testing environments. The staff login is `test@example.com` with password `password`. The demo admin signs in with `admin@example.test` and password `SellRoomDemo2026!`. Rerunning the seeder preserves existing passwords.
+
+The frontend sign-in screen also accepts self-registration for staff. Run `php artisan db:seed --class=AdminSeeder` to create just the local demo admin. To create an admin with private credentials, run `php artisan sell-room:account-create you@example.com --admin`. Accounts can be deactivated with `php artisan sell-room:account-deactivate user@example.test`. The scheduler checks inventory balances against the movement ledger daily.
+
+The default seeder also loads 46 products and 255 opening units from the `FirstEntry` sheet in `SOB-Boutique Stock Database in Jan 2025.xlsx`. Run `php artisan db:seed --class=ProductSeeder` to load the workbook catalog on its own in a local or testing database. The seeder creates the demo admin for the opening receipts and skips product codes already in the database. Costs and selling prices are seeded at `0.00` because the opening costs and selling prices are blank in the workbook. Set selling prices in the admin product screen before using the catalog for paid sales.
+
+To bring in a verified catalog, prepare a UTF-8 CSV with the header below. Use current counted stock and confirmed prices. The command previews by default. Add `--apply` to commit the catalog and its opening movements together. Existing product codes cause the import to stop, so rerunning a completed import cannot duplicate stock. Opening entries appear in Transactions and are excluded from purchase spending.
+
+```csv
+code,name,name_km,opening_quantity,unit_cost,selling_price,reorder_point
+```
+
+```sh
+php artisan sell-room:import-opening-stock verified-catalog.csv admin@example.test
+```
+
+## Frontend API
+
+Serve or proxy `/api` on the same origin as Next.js. Fetch `GET /api/csrf-cookie` before signing in. Use the session cookie and send the URL-decoded `XSRF-TOKEN` cookie in the `X-XSRF-TOKEN` header for writes. Read the current cookie before each write because registration, login, and logout rotate the token. Request JSON with `Accept: application/json`.
+
+| Area | Endpoints under `/api` |
+| --- | --- |
+| Session | `POST /register` with name, email, password, and password_confirmation, `POST /login` with email and password, `GET /me`, `POST /logout` |
+| Staff | `GET /dashboard`, `GET /inventory`, `GET /reorder`, `POST /sales`, `GET /sales/{reference}`, `GET /transactions` |
+| Admin | `GET /admin/dashboard`, `GET /admin/inventory`, `GET /admin/products`, `POST /admin/products`, `PATCH /admin/products/{id}`, `DELETE /admin/products/{id}` (archive), `POST /admin/stock-in`, `GET /admin/transactions`, `GET /admin/reports` |
+
+The admin inventory includes weighted-average unit cost and stock value calculated from opening stock and receipts. Product name fields are `name` and optional `name_km`. Search matches both names. Product and inventory lists accept `q`, `status` and `page`. Transaction history accepts `q`, `type` (`sale` or `stock_in`), `from`, `to` and `page`. Staff history is limited to their own sales. Reports accept `date` (YYYY-MM-DD) and `month` (YYYY-MM) in Asia/Phnom_Penh. Monetary values are represented as decimal strings.
+
+Sales require `request_key` (UUID) and `items` with `product_id`, `quantity`, and `expected_unit_price`. Stock-in requires `request_key`, `product_id`, `quantity`, and `unit_cost`. Sales also accept an optional `invoice_number`. Both accept an optional `note`. Keep the same request key and payload when retrying after a network error. A new transaction returns 201 and a successful replay returns 200. A 409 means the cart or request changed and needs review.
+
+Use `php artisan test` to run the backend tests. When WebSockets are disabled, refresh through the same authenticated GET endpoints. The backend has post-commit notifications and private-channel authorization for Reverb, which needs its Composer package, a queue worker, and a TLS-enabled Reverb instance before it can be enabled.
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">
