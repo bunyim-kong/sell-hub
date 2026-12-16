@@ -1,5 +1,6 @@
 "use client";
 
+import { useText } from "@/app/(workspace)/_components/language";
 import Link from "next/link";
 import { currency, integer, type Page, type Product } from "@/lib/sell-room";
 import { useFilters, useResource } from "./use-resource";
@@ -19,6 +20,7 @@ export function InventoryView({
   admin?: boolean;
   reorder?: boolean;
 }) {
+  const t = useText();
   const filters = useFilters();
   const path = reorder ? "/reorder" : admin ? "/admin/inventory" : "/inventory";
   const { data, error, busy, reload } = useResource<Page<Product>>(
@@ -38,7 +40,7 @@ export function InventoryView({
         action={
           admin && (
             <Link className="secondary-button" href="/admin/stock-in">
-              Receive stock
+              {t("Receive stock")}
             </Link>
           )
         }
@@ -46,12 +48,12 @@ export function InventoryView({
       <section className="panel dashboard-panel data-panel">
         <div className="filter-row">
           <label className="field">
-            Search products
+            {t("Search products")}
             <input
               type="search"
               value={filters.get("q")}
               maxLength={150}
-              placeholder="Name or product code"
+              placeholder={t("Name or product code")}
               onChange={(event) => filters.set({ q: event.target.value })}
             />
           </label>
@@ -68,37 +70,41 @@ export function InventoryView({
               <div
                 className="table-scroll"
                 role="region"
-                aria-label={reorder ? "Re-order results" : "Inventory results"}
+                aria-label={
+                  reorder ? t("Re-order results") : t("Inventory results")
+                }
                 tabIndex={0}
               >
                 <table
                   aria-label={
-                    reorder ? "Products to re-order" : "Current inventory"
+                    reorder ? t("Products to re-order") : t("Current inventory")
                   }
                 >
                   <thead>
                     <tr>
-                      <th scope="col">Product</th>
+                      <th scope="col">{t("Product")}</th>
                       <th scope="col" className="numeric numeric-center">
-                        On hand
+                        {t("On hand")}
                       </th>
                       <th scope="col" className="numeric numeric-center">
-                        Re-order point
+                        {t("Re-order point")}
                       </th>
-                      <th scope="col">Status</th>
+                      <th scope="col">{t("Status")}</th>
                       {pricing && (
                         <>
                           <th scope="col" className="numeric">
-                            Average cost
+                            {t("Average cost")}
                           </th>
                           <th scope="col" className="numeric">
-                            Stock value
+                            {t("Stock value")}
                           </th>
                         </>
                       )}
                       {reorder && admin && (
                         <th scope="col">
-                          <span className="visually-hidden">Actions</span>
+                          <span className="visually-hidden">
+                            {t("Actions")}
+                          </span>
                         </th>
                       )}
                     </tr>
@@ -141,7 +147,7 @@ export function InventoryView({
                                 encodeURIComponent(product.code)
                               }
                             >
-                              Receive
+                              {t("Receive")}
                             </Link>
                           </td>
                         )}
@@ -153,8 +159,8 @@ export function InventoryView({
             ) : (
               <p className="list-empty">
                 {reorder
-                  ? "No products match these re-order filters."
-                  : "No products match these filters."}
+                  ? t("No products match these re-order filters.")
+                  : t("No products match these filters.")}
               </p>
             )}
             <Pagination

@@ -1,5 +1,6 @@
 "use client";
 
+import { useText } from "@/app/(workspace)/_components/language";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -19,6 +20,7 @@ import { ProductPicker } from "@/app/(workspace)/_components/product-picker";
 import { useTransactionKey } from "@/app/(workspace)/_components/use-transaction-key";
 
 export function StockIn() {
+  const t = useText();
   const query = useSearchParams()?.get("q") ?? "";
   const transaction = useTransactionKey();
   const [product, setProduct] = useState<Product | null>(null);
@@ -76,14 +78,16 @@ export function StockIn() {
         description="Record a purchase and update the available quantity."
         action={
           <Link className="secondary-button" href="/admin/inventory">
-            View inventory
+            {t("View inventory")}
           </Link>
         }
       />
       {receipt && (
         <p className="inline-success" role="status">
-          Received {integer.format(receipt.quantity)} units. {receipt.reference}{" "}
-          · {currency.format(Number(receipt.total))}
+          {t("Received {quantity} units.", {
+            quantity: integer.format(receipt.quantity),
+          })}{" "}
+          {receipt.reference} · {currency.format(Number(receipt.total))}
         </p>
       )}
       <div className="workflow-grid">
@@ -95,7 +99,7 @@ export function StockIn() {
           disabled={busy}
         />
         <section className="panel dashboard-panel">
-          <h2>Receipt details</h2>
+          <h2>{t("Receipt details")}</h2>
           {product ? (
             <form className="stack-form" onSubmit={submit}>
               <p>
@@ -104,7 +108,7 @@ export function StockIn() {
               </p>
               <fieldset className="fields-grid" disabled={busy}>
                 <label className="field">
-                  Quantity received
+                  {t("Quantity received")}
                   <input
                     required
                     type="number"
@@ -117,7 +121,7 @@ export function StockIn() {
                   />
                 </label>
                 <label className="field">
-                  Unit purchase cost ($)
+                  {t("Unit purchase cost ($)")}
                   <input
                     required
                     type="number"
@@ -130,7 +134,7 @@ export function StockIn() {
                   />
                 </label>
                 <label className="field full-field">
-                  Note (optional)
+                  {t("Note (optional)")}
                   <textarea
                     value={note}
                     maxLength={500}
@@ -141,20 +145,23 @@ export function StockIn() {
               </fieldset>
               <dl className="summary-list">
                 <div>
-                  <dt>Current stock</dt>
-                  <dd>{integer.format(product.stock_quantity)} units</dd>
+                  <dt>{t("Current stock")}</dt>
+                  <dd>
+                    {integer.format(product.stock_quantity)} {t("units")}
+                  </dd>
                 </div>
                 <div>
-                  <dt>Estimated new stock</dt>
+                  <dt>{t("Estimated new stock")}</dt>
                   <dd>
                     {validUnits
                       ? integer.format(product.stock_quantity + units) +
-                        " units"
+                        " " +
+                        t("units")
                       : "—"}
                   </dd>
                 </div>
                 <div>
-                  <dt>Purchase total</dt>
+                  <dt>{t("Purchase total")}</dt>
                   <dd>{total === null ? "—" : displayCents(total)}</dd>
                 </div>
               </dl>
@@ -164,12 +171,12 @@ export function StockIn() {
                 type="submit"
                 disabled={busy || total === null}
               >
-                {busy ? "Receiving…" : "Confirm stock-in"}
+                {busy ? t("Receiving…") : t("Confirm stock-in")}
               </button>
             </form>
           ) : (
             <p className="list-empty">
-              Select a product to enter its receipt details.
+              {t("Select a product to enter its receipt details.")}
             </p>
           )}
         </section>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useText } from "@/app/(workspace)/_components/language";
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import {
   currency,
@@ -33,6 +34,7 @@ function ProductForm({
   close: () => void;
   onSaved: () => void;
 }) {
+  const t = useText();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -83,12 +85,12 @@ function ProductForm({
     >
       <header className="product-editor-heading">
         <h2 id="product-form-title">
-          {product ? "Edit product" : "Add product"}
+          {product ? t("Edit product") : t("Add product")}
         </h2>
         <button
           type="button"
           className="secondary-button product-editor-close"
-          aria-label="Close product form"
+          aria-label={t("Close product form")}
           disabled={busy}
           onClick={close}
         >
@@ -98,7 +100,7 @@ function ProductForm({
       <form className="stack-form" onSubmit={submit}>
         <fieldset className="fields-grid" disabled={busy}>
           <label className="field">
-            Product code
+            {t("Product code")}
             <input
               ref={codeRef}
               name="code"
@@ -108,7 +110,7 @@ function ProductForm({
             />
           </label>
           <label className="field">
-            English name
+            {t("English name")}
             <input
               name="name"
               required
@@ -117,7 +119,7 @@ function ProductForm({
             />
           </label>
           <label className="field">
-            Khmer name
+            {t("Khmer name")}
             <input
               name="name_km"
               lang="km"
@@ -126,7 +128,7 @@ function ProductForm({
             />
           </label>
           <label className="field">
-            Purchase cost ($)
+            {t("Purchase cost ($)")}
             <input
               name="unit_cost"
               type="number"
@@ -139,7 +141,7 @@ function ProductForm({
             />
           </label>
           <label className="field">
-            Selling price ($)
+            {t("Selling price ($)")}
             <input
               name="selling_price"
               type="number"
@@ -152,10 +154,11 @@ function ProductForm({
             />
           </label>
           <label className="field">
-            Re-order point
+            {t("Re-order point")}
             <input
               name="reorder_point"
               type="number"
+              inputMode="numeric"
               required
               min="0"
               max="4294967295"
@@ -166,7 +169,7 @@ function ProductForm({
         </fieldset>
         {error && (
           <p className="form-error" role="alert">
-            {error}
+            {t(error)}
           </p>
         )}
         <div className="action-list product-editor-actions">
@@ -176,14 +179,14 @@ function ProductForm({
             type="button"
             onClick={close}
           >
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             className="action-button neutral-action"
             disabled={busy}
             type="submit"
           >
-            {busy ? "Saving…" : "Save product"}
+            {busy ? t("Saving…") : t("Save product")}
           </button>
         </div>
       </form>
@@ -192,6 +195,7 @@ function ProductForm({
 }
 
 export function Products() {
+  const t = useText();
   const filters = useFilters();
   const { data, busy, error, reload } = useResource<Page<Product>>(
     "/admin/products" + filters.query(["q", "status", "page"]),
@@ -219,7 +223,7 @@ export function Products() {
     setMutationError("");
     try {
       await sellRoom.archiveProduct(archive.id);
-      setMessage(archive.name + " archived.");
+      setMessage(t("{name} archived.", { name: archive.name }));
       setArchive(null);
       reload();
     } catch (cause) {
@@ -241,7 +245,7 @@ export function Products() {
             className="action-button neutral-action"
             aria-haspopup="dialog"
           >
-            Add product
+            {t("Add product")}
           </button>
         }
       />
@@ -251,7 +255,7 @@ export function Products() {
           product={edit ?? undefined}
           close={closeForm}
           onSaved={() => {
-            setMessage(edit ? "Product updated." : "Product added.");
+            setMessage(edit ? t("Product updated.") : t("Product added."));
             closeForm();
             reload();
           }}
@@ -267,14 +271,17 @@ export function Products() {
           className="panel dashboard-panel content-panel"
           aria-labelledby="archive-heading"
         >
-          <h2 id="archive-heading">Archive {archive.name}?</h2>
+          <h2 id="archive-heading">
+            {t("Archive {name}?", { name: archive.name })}
+          </h2>
           <p className="subtext">
-            The product will be removed from active inventory and sales. Its
-            transaction history stays available.
+            {t(
+              "The product will be removed from active inventory and sales. Its transaction history stays available.",
+            )}
           </p>
           {mutationError && (
             <p className="form-error" role="alert">
-              {mutationError}
+              {t(mutationError)}
             </p>
           )}
           <div className="action-list">
@@ -284,7 +291,7 @@ export function Products() {
               disabled={archiving}
               onClick={confirmArchive}
             >
-              {archiving ? "Archiving…" : "Archive product"}
+              {archiving ? t("Archiving…") : t("Archive product")}
             </button>
             <button
               className="secondary-button"
@@ -292,7 +299,7 @@ export function Products() {
               disabled={archiving}
               onClick={() => setArchive(null)}
             >
-              Cancel
+              {t("Cancel")}
             </button>
           </div>
         </section>
@@ -300,12 +307,12 @@ export function Products() {
       <section className="panel dashboard-panel data-panel product-catalog">
         <div className="filter-row">
           <label className="field">
-            Search products
+            {t("Search products")}
             <input
               type="search"
               value={filters.get("q")}
               maxLength={150}
-              placeholder="Name or product code"
+              placeholder={t("Name or product code")}
               onChange={(event) => filters.set({ q: event.target.value })}
             />
           </label>
@@ -322,24 +329,24 @@ export function Products() {
               <div
                 className="table-scroll"
                 role="region"
-                aria-label="Product results"
+                aria-label={t("Product results")}
                 tabIndex={0}
               >
-                <table aria-label="Product catalog">
+                <table aria-label={t("Product catalog")}>
                   <thead>
                     <tr>
-                      <th scope="col">Product</th>
+                      <th scope="col">{t("Product")}</th>
                       <th scope="col" className="numeric">
-                        Cost
+                        {t("Cost")}
                       </th>
                       <th scope="col" className="numeric">
-                        Price
+                        {t("Price")}
                       </th>
                       <th scope="col" className="numeric numeric-center">
-                        On hand
+                        {t("On hand")}
                       </th>
-                      <th scope="col">Status</th>
-                      <th scope="col">Actions</th>
+                      <th scope="col">{t("Status")}</th>
+                      <th scope="col">{t("Actions")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -361,7 +368,7 @@ export function Products() {
                         </td>
                         <td>
                           {product.is_active === false ? (
-                            <span className="status-pill">Archived</span>
+                            <span className="status-pill">{t("Archived")}</span>
                           ) : (
                             <Status status={product.stock_status} />
                           )}
@@ -372,23 +379,27 @@ export function Products() {
                               <button
                                 type="button"
                                 className="secondary-button"
-                                aria-label={"Edit " + product.name}
+                                aria-label={t("Edit {name}", {
+                                  name: product.name,
+                                })}
                                 aria-haspopup="dialog"
                                 onClick={() => setEdit(product)}
                               >
-                                Edit
+                                {t("Edit")}
                               </button>
                               <button
                                 type="button"
                                 className="secondary-button"
-                                aria-label={"Archive " + product.name}
+                                aria-label={t("Archive {name}", {
+                                  name: product.name,
+                                })}
                                 onClick={() => {
                                   setMutationError("");
                                   setArchive(product);
                                   window.scrollTo({ top: 0 });
                                 }}
                               >
-                                Archive
+                                {t("Archive")}
                               </button>
                             </div>
                           )}
@@ -399,7 +410,9 @@ export function Products() {
                 </table>
               </div>
             ) : (
-              <p className="list-empty">No products match these filters.</p>
+              <p className="list-empty">
+                {t("No products match these filters.")}
+              </p>
             )}
             <Pagination
               result={data}

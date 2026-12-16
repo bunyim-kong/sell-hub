@@ -6,6 +6,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useState,
   type ReactNode,
 } from "react";
@@ -16,6 +17,8 @@ import {
   type Account,
 } from "@/lib/sell-room";
 import { workspaceHref } from "@/lib/workspace-href";
+import { AccountAvatar } from "./account-avatar";
+import { useText, WorkspaceLanguage } from "./language";
 import { Icon, type IconName } from "./workspace-icons";
 
 type Shortcut = { label: string; icon: IconName; href: string };
@@ -69,11 +72,20 @@ const navigation: Record<Account["role"], Section[]> = {
 };
 
 const WorkspaceAccount = createContext<Account | null>(null);
+const UpdateWorkspaceAccount = createContext<
+  ((account: Account) => void) | null
+>(null);
 
 export function useAccount(): Account {
   const account = useContext(WorkspaceAccount);
   if (!account) throw new Error("A workspace account is required.");
   return account;
+}
+
+export function useUpdateAccount() {
+  const update = useContext(UpdateWorkspaceAccount);
+  if (!update) throw new Error("A workspace account is required.");
+  return update;
 }
 
 function Sidebar({
@@ -86,11 +98,12 @@ function Sidebar({
   onSignOut: () => void;
 }) {
   const path = usePathname() ?? "";
+  const t = useText();
   const salesHref = workspaceHref(account.role, "/sales/");
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <aside className="sidebar" aria-label="Workspace navigation">
+    <aside className="sidebar" aria-label={t("Workspace navigation")}>
       <div className="sidebar-header">
         <Link
           href={workspaceHref(account.role, "/dashboard")}
@@ -107,17 +120,17 @@ function Sidebar({
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
         >
-          {expanded ? "Close" : "Menu"}
+          {t(expanded ? "Close" : "Menu")}
         </button>
       </div>
       <div
         id="workspace-menu"
         className={expanded ? "sidebar-menu menu-open" : "sidebar-menu"}
       >
-        <nav aria-label="Main navigation">
+        <nav aria-label={t("Main navigation")}>
           {navigation[account.role].map(({ title, items }) => (
             <div className="nav-group" key={title ?? "home"}>
-              {title && <p className="nav-heading">{title}</p>}
+              {title && <p className="nav-heading">{t(title)}</p>}
               {items.map(({ label, icon, href }) => {
                 const destination = workspaceHref(account.role, href);
                 const active =
@@ -132,7 +145,7 @@ function Sidebar({
                     onClick={() => setExpanded(false)}
                   >
                     <Icon name={icon} />
-                    {label}
+                    {t(label)}
                   </Link>
                 );
               })}
@@ -141,12 +154,26 @@ function Sidebar({
         </nav>
         <div className="sidebar-footer">
           <p className="nav-heading">
-            {account.role === "admin" ? "Admin workspace" : "Staff workspace"}
+            {t(
+              account.role === "admin" ? "Admin workspace" : "Staff workspace",
+            )}
           </p>
-          <div className="nav-item account-name" title={account.name}>
-            <Icon name="user-round" />
-            {account.name}
-          </div>
+          <Link
+            href="/profile"
+            className={
+              path === "/profile"
+                ? "nav-item profile-link selected"
+                : "nav-item profile-link"
+            }
+            aria-current={path === "/profile" ? "page" : undefined}
+            onClick={() => setExpanded(false)}
+          >
+            <AccountAvatar account={account} size={32} />
+            <span className="account-name">
+              {account.name}
+              <span className="subtext">{t("Profile")}</span>
+            </span>
+          </Link>
           <button
             type="button"
             className="nav-item sign-out"
@@ -154,7 +181,7 @@ function Sidebar({
             onClick={onSignOut}
           >
             <Icon name="log-out" />
-            {signingOut ? "Signing out…" : "Sign out"}
+            {t(signingOut ? "Signing out…" : "Sign out")}
           </button>
         </div>
       </div>
@@ -168,6 +195,18 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
   const [signingOut, setSigningOut] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const theme = account?.theme ?? "light";
+  const locale = account?.locale ?? "en";
+
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset.theme = theme;
+    root.lang = locale;
+    return () => {
+      delete root.dataset.theme;
+      root.lang = "en";
+    };
+  }, [theme, locale]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -231,24 +270,55 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
 
   return (
     <WorkspaceAccount.Provider value={account}>
-      <div className="workspace">
-        <a className="skip-link" href="#workspace-content">
-          Skip to content
-        </a>
-        <Sidebar
-          account={account}
-          signingOut={signingOut}
-          onSignOut={signOut}
-        />
-        <main id="workspace-content" className="workspace-content">
-          {error && (
-            <p className="dashboard-error form-error" role="alert">
-              {error}
-            </p>
-          )}
-          {children}
-        </main>
-      </div>
+      <UpdateWorkspaceAccount.Provider value={setAccount}>
+        <WorkspaceLanguage.Provider value={locale}>
+          <WorkspaceContent
+            account={account}
+            error={error}
+            signingOut={signingOut}
+            onSignOut={signOut}
+          >
+            {children}
+          </WorkspaceContent>
+        </WorkspaceLanguage.Provider>
+      </UpdateWorkspaceAccount.Provider>
     </WorkspaceAccount.Provider>
+  );
+}
+
+function WorkspaceContent({
+  account,
+  error,
+  signingOut,
+  onSignOut,
+  children,
+}: {
+  account: Account;
+  error: string;
+  signingOut: boolean;
+  onSignOut: () => void;
+  children: ReactNode;
+}) {
+  const t = useText();
+
+  return (
+    <div className="workspace">
+      <a className="skip-link" href="#workspace-content">
+        {t("Skip to content")}
+      </a>
+      <Sidebar
+        account={account}
+        signingOut={signingOut}
+        onSignOut={onSignOut}
+      />
+      <main id="workspace-content" className="workspace-content">
+        {error && (
+          <p className="dashboard-error form-error" role="alert">
+            {t(error)}
+          </p>
+        )}
+        {children}
+      </main>
+    </div>
   );
 }

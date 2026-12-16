@@ -1,5 +1,6 @@
 "use client";
 
+import { useText } from "@/app/(workspace)/_components/language";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import {
@@ -15,6 +16,7 @@ import {
 import { Notice, PageHeading } from "./page-ui";
 import { ProductPicker } from "./product-picker";
 import { useTransactionKey } from "./use-transaction-key";
+import { Icon } from "./workspace-icons";
 
 type CartLine = { product: Product; quantity: string };
 
@@ -29,6 +31,7 @@ function CartQuantity({
   line: CartLine;
   onChange: (value: string) => void;
 }) {
+  const t = useText();
   const { product, quantity } = line;
   const amount = Number(quantity);
   const maximum = maxSaleQuantity(product);
@@ -42,7 +45,7 @@ function CartQuantity({
     <div className="cart-quantity">
       <button
         type="button"
-        aria-label={"Decrease quantity for " + product.name}
+        aria-label={t("Decrease quantity for {name}", { name: product.name })}
         disabled={amount <= 1 || maximum < 1}
         onClick={() => step(-1)}
       >
@@ -55,13 +58,13 @@ function CartQuantity({
         max={maximum}
         step={1}
         required
-        aria-label={"Quantity for " + product.name}
+        aria-label={t("Quantity for {name}", { name: product.name })}
         value={quantity}
         onChange={(event) => onChange(event.target.value)}
       />
       <button
         type="button"
-        aria-label={"Increase quantity for " + product.name}
+        aria-label={t("Increase quantity for {name}", { name: product.name })}
         disabled={amount >= maximum || maximum < 1}
         onClick={() => step(1)}
       >
@@ -72,6 +75,7 @@ function CartQuantity({
 }
 
 export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
+  const t = useText();
   const router = useRouter();
   const transaction = useTransactionKey();
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -135,9 +139,12 @@ export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
       const changed = cause instanceof ApiError && cause.status === 409;
       if (changed) setRevision(revision + 1);
       setError(
-        errorMessage(cause) +
+        t(errorMessage(cause)) +
           (changed
-            ? " Remove the affected item and add it again to use its current price and stock."
+            ? " " +
+              t(
+                "Remove the affected item and add it again to use its current price and stock.",
+              )
             : ""),
       );
       setBusy(false);
@@ -158,7 +165,7 @@ export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
           blocked={cart.map((line) => line.product.id)}
         />
         <section className="panel dashboard-panel" aria-labelledby="cart-title">
-          <h2 id="cart-title">Current sale</h2>
+          <h2 id="cart-title">{t("Current sale")}</h2>
           <form className="stack-form" onSubmit={submit}>
             <fieldset className="stack-form" disabled={busy}>
               {cart.length ? (
@@ -171,13 +178,15 @@ export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
                           <strong>{product.name}</strong>
                           <span className="subtext">
                             {currency.format(Number(product.selling_price))}{" "}
-                            each
+                            {t("each")}
                           </span>
                         </div>
                         <button
                           className="plain-button cart-remove"
                           type="button"
-                          aria-label={"Remove " + product.name}
+                          aria-label={t("Remove {name}", {
+                            name: product.name,
+                          })}
                           onClick={() =>
                             setCart((current) =>
                               current.filter(
@@ -186,7 +195,7 @@ export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
                             )
                           }
                         >
-                          Remove
+                          <Icon name="x" />
                         </button>
                         <CartQuantity
                           line={line}
@@ -208,10 +217,12 @@ export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
                   })}
                 </ul>
               ) : (
-                <p className="list-empty">Add products to start a sale.</p>
+                <p className="list-empty">
+                  {t("Add products to start a sale.")}
+                </p>
               )}
               <label className="field">
-                Invoice number (optional)
+                {t("Invoice number (optional)")}
                 <input
                   value={invoice}
                   maxLength={60}
@@ -219,7 +230,7 @@ export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
                 />
               </label>
               <label className="field">
-                Note (optional)
+                {t("Note (optional)")}
                 <textarea
                   rows={2}
                   value={note}
@@ -230,7 +241,7 @@ export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
             </fieldset>
             <dl className="summary-list">
               <div>
-                <dt>Total</dt>
+                <dt>{t("Total")}</dt>
                 <dd>{displayCents(total)}</dd>
               </div>
             </dl>
@@ -240,7 +251,7 @@ export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
               disabled={!ready || busy}
               type="submit"
             >
-              {busy ? "Recording sale…" : "Confirm sale"}
+              {busy ? t("Recording sale…") : t("Confirm sale")}
             </button>
           </form>
         </section>

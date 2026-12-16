@@ -8,6 +8,7 @@ use App\Http\Controllers\admin\AdminStockReceiptController;
 use App\Http\Controllers\admin\AdminTransactionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\TransactionController;
@@ -30,6 +31,10 @@ Route::prefix('api')->group(function () {
 
         Route::middleware(EnsureActiveUser::class)->group(function () {
             Route::get('me', [SessionController::class, 'show']);
+            Route::patch('profile', [ProfileController::class, 'update']);
+            Route::get('profile/photo', [ProfileController::class, 'photo'])->name('profile.photo');
+            Route::post('profile/photo', [ProfileController::class, 'uploadPhoto'])->middleware('throttle:10,1');
+            Route::delete('profile/photo', [ProfileController::class, 'removePhoto']);
 
             if (config('broadcasting.default') === 'reverb') {
                 Route::post('broadcasting/auth', [BroadcastController::class, 'authenticate']);

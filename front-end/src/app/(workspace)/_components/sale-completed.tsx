@@ -1,8 +1,12 @@
 "use client";
 
+import {
+  useDisplayDate,
+  useText,
+} from "@/app/(workspace)/_components/language";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { currency, displayDate, integer, type Sale } from "@/lib/sell-room";
+import { currency, integer, type Sale } from "@/lib/sell-room";
 import { Notice, PageHeading, ProductName } from "./page-ui";
 import { useResource } from "./use-resource";
 
@@ -13,6 +17,8 @@ export function SaleCompleted({
   salesHref?: string;
   dashboardHref?: string;
 }) {
+  const t = useText();
+  const displayDate = useDisplayDate();
   const reference = useParams<{ reference: string }>()?.reference;
   const { data, busy, error, reload } = useResource<{ data: Sale }>(
     reference ? "/sales/" + encodeURIComponent(reference) : null,
@@ -31,7 +37,7 @@ export function SaleCompleted({
       {error && <Notice message={error} error retry={reload} />}
       {sale && (
         <section className="panel dashboard-panel receipt-panel">
-          <h2>Sale recorded successfully</h2>
+          <h2>{t("Sale recorded successfully")}</h2>
           <p className="subtext">
             {sale.reference} ·{" "}
             {displayDate(sale.sold_at, {
@@ -40,21 +46,23 @@ export function SaleCompleted({
             })}
           </p>
           {sale.invoice_number && (
-            <p className="subtext">Invoice {sale.invoice_number}</p>
+            <p className="subtext">
+              {t("Invoice")} {sale.invoice_number}
+            </p>
           )}
           <div className="table-scroll">
-            <table aria-label="Sale items">
+            <table aria-label={t("Sale items")}>
               <thead>
                 <tr>
-                  <th scope="col">Product</th>
+                  <th scope="col">{t("Product")}</th>
                   <th scope="col" className="numeric numeric-center">
-                    Qty
+                    {t("Qty")}
                   </th>
                   <th scope="col" className="numeric">
-                    Unit price
+                    {t("Unit price")}
                   </th>
                   <th scope="col" className="numeric">
-                    Total
+                    {t("Total")}
                   </th>
                 </tr>
               </thead>
@@ -85,7 +93,7 @@ export function SaleCompleted({
           </div>
           <dl className="summary-list">
             <div>
-              <dt>Sale total</dt>
+              <dt>{t("Sale total")}</dt>
               <dd>{currency.format(Number(sale.total))}</dd>
             </div>
           </dl>
@@ -94,10 +102,10 @@ export function SaleCompleted({
               className="action-button neutral-action"
               href={salesHref + "/new"}
             >
-              Start another sale
+              {t("Start another sale")}
             </Link>
             <Link className="secondary-button" href={dashboardHref}>
-              Back to dashboard
+              {t("Back to dashboard")}
             </Link>
           </div>
         </section>

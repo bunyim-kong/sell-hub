@@ -1,5 +1,6 @@
 "use client";
 
+import { useText } from "@/app/(workspace)/_components/language";
 import { useDeferredValue, useState } from "react";
 import { currency, integer, type Page, type Product } from "@/lib/sell-room";
 import { Notice, Pagination, ProductName } from "./page-ui";
@@ -18,6 +19,7 @@ export function ProductPicker({
   disabled?: boolean;
   blocked?: number[];
 }) {
+  const t = useText();
   const [search, setSearch] = useState(initialQuery);
   const [page, setPage] = useState(1);
   const q = useDeferredValue(search);
@@ -28,13 +30,15 @@ export function ProductPicker({
 
   return (
     <section className="panel dashboard-panel" aria-labelledby="product-picker">
-      <h2 id="product-picker">{admin ? "Select product" : "Add products"}</h2>
+      <h2 id="product-picker">
+        {admin ? t("Select product") : t("Add products")}
+      </h2>
       <label className="field picker-search">
-        Search products
+        {t("Search products")}
         <input
           type="search"
           maxLength={150}
-          placeholder="Name or product code"
+          placeholder={t("Name or product code")}
           value={search}
           disabled={disabled}
           onChange={(event) => {
@@ -49,18 +53,20 @@ export function ProductPicker({
         <>
           {data.data.length ? (
             <div className="table-scroll">
-              <table aria-label="Available products">
+              <table aria-label={t("Available products")}>
                 <thead>
                   <tr>
-                    <th scope="col">Product</th>
+                    <th scope="col">{t("Product")}</th>
                     <th scope="col" className="numeric numeric-center">
-                      Available
+                      {t("Available")}
                     </th>
                     <th scope="col" className="numeric">
-                      {admin ? "Unit cost" : "Price"}
+                      {admin ? t("Unit cost") : t("Price")}
                     </th>
                     <th scope="col">
-                      <span className="visually-hidden">Choose product</span>
+                      <span className="visually-hidden">
+                        {t("Choose product")}
+                      </span>
                     </th>
                   </tr>
                 </thead>
@@ -89,16 +95,17 @@ export function ProductPicker({
                             (!admin && product.stock_quantity === 0) ||
                             blocked.includes(product.id)
                           }
-                          aria-label={
-                            (admin ? "Select " : "Add ") + product.name
-                          }
+                          aria-label={t(
+                            admin ? "Select {name}" : "Add {name}",
+                            { name: product.name },
+                          )}
                           onClick={() => onChoose(product)}
                         >
                           {admin
-                            ? "Select"
+                            ? t("Select")
                             : blocked.includes(product.id)
-                              ? "In cart"
-                              : "Add"}
+                              ? t("In cart")
+                              : t("Add")}
                         </button>
                       </td>
                     </tr>
@@ -107,7 +114,7 @@ export function ProductPicker({
               </table>
             </div>
           ) : (
-            <p className="list-empty">No matching products.</p>
+            <p className="list-empty">{t("No matching products.")}</p>
           )}
           <Pagination result={data} onPage={setPage} />
         </>

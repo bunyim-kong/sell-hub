@@ -7,32 +7,16 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import { displayDate } from "@/lib/sell-room";
+import { useDisplayDate, useLanguage, useText } from "./language";
 import { Icon } from "./workspace-icons";
+import { createDateFormatter } from "@/lib/sell-room";
 
 type View = "days" | "months" | "years";
 
-const weekdays = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
-const shortMonth = new Intl.DateTimeFormat("en-GB", {
-  month: "short",
-  timeZone: "UTC",
-});
-const longMonth = new Intl.DateTimeFormat("en-GB", {
-  month: "long",
-  timeZone: "UTC",
-});
-const dayLabel = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "full",
-  timeZone: "UTC",
-});
+const weekdays = Array.from({ length: 7 }, (_, day) =>
+  calendarDate(2026, 0, 4 + day),
+);
+const khmerWeekdays = ["អា", "ច", "អ", "ពុ", "ព្រ", "សុ", "សៅ"];
 const businessDay = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Asia/Phnom_Penh",
   dateStyle: "short",
@@ -85,6 +69,25 @@ export function DateFilter({
   clearable?: boolean;
 }) {
   const id = useId();
+  const t = useText();
+  const language = useLanguage();
+  const displayDate = useDisplayDate();
+  const shortMonth = createDateFormatter(language, {
+    month: "short",
+    timeZone: "UTC",
+  });
+  const longMonth = createDateFormatter(language, {
+    month: "long",
+    timeZone: "UTC",
+  });
+  const dayLabel = createDateFormatter(language, {
+    dateStyle: "full",
+    timeZone: "UTC",
+  });
+  const weekday = createDateFormatter(language, {
+    weekday: "long",
+    timeZone: "UTC",
+  });
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const pendingFocus = useRef(false);
@@ -191,10 +194,10 @@ export function DateFilter({
             : { dateStyle: "medium" },
         )
       : monthOnly
-        ? "Select month"
+        ? t("Select month")
         : clearable
-          ? "Any"
-          : "Select date";
+          ? t("Any")
+          : t("Select date");
   const period =
     view === "days" ? "month" : view === "months" ? "year" : "12 years";
 
@@ -204,7 +207,7 @@ export function DateFilter({
         clearable ? "field date-field date-field-inline" : "field date-field"
       }
     >
-      <span id={id + "-label"}>{label}</span>
+      <span id={id + "-label"}>{t(label)}</span>
       <button
         ref={trigger}
         type="button"
@@ -223,7 +226,7 @@ export function DateFilter({
         className="calendar-popover"
         popover="auto"
         role="dialog"
-        aria-label={"Choose " + label.toLowerCase()}
+        aria-label={t("Choose {label}", { label: t(label).toLowerCase() })}
         onToggle={(event) => {
           if (event.newState === "open") {
             panel.current
@@ -236,7 +239,7 @@ export function DateFilter({
           <button
             type="button"
             className="calendar-arrow"
-            aria-label={"Previous " + period}
+            aria-label={t("Previous " + period)}
             disabled={!canNavigate(-1)}
             onClick={() => navigate(-1)}
           >
@@ -246,13 +249,15 @@ export function DateFilter({
             {!monthOnly && view === "days" && (
               <button
                 type="button"
-                aria-label={"Choose month, " + longMonth.format(first)}
+                aria-label={t("Choose month, {month}", {
+                  month: longMonth(first),
+                })}
                 onClick={() => {
                   pendingFocus.current = true;
                   setView("months");
                 }}
               >
-                {shortMonth.format(first)} <Icon name="chevron-down" />
+                {shortMonth(first)} <Icon name="chevron-down" />
               </button>
             )}
             {view === "years" ? (
@@ -262,7 +267,7 @@ export function DateFilter({
             ) : (
               <button
                 type="button"
-                aria-label={"Choose year, " + year}
+                aria-label={t("Choose year, {year}", { year: String(year) })}
                 onClick={() => {
                   pendingFocus.current = true;
                   setView("years");
@@ -275,7 +280,7 @@ export function DateFilter({
           <button
             type="button"
             className="calendar-arrow"
-            aria-label={"Next " + period}
+            aria-label={t("Next " + period)}
             disabled={!canNavigate(1)}
             onClick={() => navigate(1)}
           >
@@ -285,18 +290,24 @@ export function DateFilter({
         {view === "days" && (
           <>
             <span className="visually-hidden" aria-live="polite">
-              {longMonth.format(first)} {year}
+              {longMonth(first)} {year}
             </span>
             <table
               className="calendar-grid"
               role="grid"
-              aria-label={longMonth.format(first) + " " + year}
+              aria-label={longMonth(first) + " " + year}
             >
               <thead>
                 <tr>
                   {weekdays.map((day) => (
-                    <th key={day} scope="col" aria-label={day}>
-                      {day.slice(0, 2)}
+                    <th
+                      key={day.getTime()}
+                      scope="col"
+                      aria-label={weekday(day)}
+                    >
+                      {language === "km"
+                        ? khmerWeekdays[day.getUTCDay()]
+                        : weekday(day).slice(0, 2)}
                     </th>
                   ))}
                 </tr>
@@ -316,7 +327,7 @@ export function DateFilter({
                           <button
                             type="button"
                             className="calendar-day"
-                            aria-label={dayLabel.format(day)}
+                            aria-label={dayLabel(day)}
                             aria-current={key === today ? "date" : undefined}
                             data-outside={day.getUTCMonth() !== month}
                             data-calendar-focus={
@@ -339,7 +350,11 @@ export function DateFilter({
           </>
         )}
         {view === "months" && (
-          <div className="calendar-choices" aria-label="Months" role="group">
+          <div
+            className="calendar-choices"
+            aria-label={t("Months")}
+            role="group"
+          >
             {Array.from({ length: 12 }, (_, index) => {
               const start = calendarDate(year, index);
               const key = dateKey(start).slice(0, 7);
@@ -348,7 +363,7 @@ export function DateFilter({
                   type="button"
                   key={key}
                   disabled={!monthAvailable(year, index)}
-                  aria-label={longMonth.format(start)}
+                  aria-label={longMonth(start)}
                   data-calendar-focus={month === index ? "" : undefined}
                   aria-pressed={monthOnly ? value === key : month === index}
                   onClick={() => {
@@ -360,14 +375,18 @@ export function DateFilter({
                     }
                   }}
                 >
-                  {shortMonth.format(start)}
+                  {shortMonth(start)}
                 </button>
               );
             })}
           </div>
         )}
         {view === "years" && (
-          <div className="calendar-choices" aria-label="Years" role="group">
+          <div
+            className="calendar-choices"
+            aria-label={t("Years")}
+            role="group"
+          >
             {Array.from(
               { length: Math.min(12, 10000 - yearPage) },
               (_, index) => {
@@ -395,7 +414,7 @@ export function DateFilter({
         {clearable && value && (
           <div className="calendar-footer">
             <button type="button" onClick={() => choose("")}>
-              Clear date
+              {t("Clear date")}
             </button>
           </div>
         )}

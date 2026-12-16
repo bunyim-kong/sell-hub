@@ -1,36 +1,37 @@
 "use client";
 
-import Link from "next/link";
 import {
-  currency,
-  displayDate,
-  type Page,
-  type Transaction,
-} from "@/lib/sell-room";
+  useDisplayDate,
+  useText,
+} from "@/app/(workspace)/_components/language";
+import Link from "next/link";
+import { currency, type Page, type Transaction } from "@/lib/sell-room";
 import { Icon } from "@/app/(workspace)/_components/workspace-icons";
 import { ProductName } from "@/app/(workspace)/_components/page-ui";
 import { useResource } from "@/app/(workspace)/_components/use-resource";
 
 function RecentTransactions({ records }: { records: Transaction[] }) {
+  const t = useText();
+  const displayDate = useDisplayDate();
   return (
     <section
       className="panel dashboard-panel transactions"
       aria-labelledby="recent-transactions"
     >
       <div className="section-heading">
-        <h2 id="recent-transactions">Recent transactions</h2>
-        <Link href="/transactions">View all</Link>
+        <h2 id="recent-transactions">{t("Recent transactions")}</h2>
+        <Link href="/transactions">{t("View all")}</Link>
       </div>
       {records.length ? (
         <div className="table-scroll">
           <table aria-labelledby="recent-transactions">
             <thead>
               <tr>
-                <th scope="col">Product</th>
-                <th scope="col">Reference</th>
-                <th scope="col">Date</th>
+                <th scope="col">{t("Product")}</th>
+                <th scope="col">{t("Reference")}</th>
+                <th scope="col">{t("Date")}</th>
                 <th scope="col" className="numeric">
-                  Total
+                  {t("Total")}
                 </th>
               </tr>
             </thead>
@@ -67,8 +68,8 @@ function RecentTransactions({ records }: { records: Transaction[] }) {
           <span className="empty-state-icon">
             <Icon name="receipt-text" />
           </span>
-          <p>No transactions yet</p>
-          <span>Your recorded sales will appear here.</span>
+          <p>{t("No transactions yet")}</p>
+          <span>{t("Your recorded sales will appear here.")}</span>
         </div>
       )}
     </section>
@@ -76,17 +77,18 @@ function RecentTransactions({ records }: { records: Transaction[] }) {
 }
 
 export function StaffActivity() {
+  const t = useText();
   const activity = useResource<Page<Transaction>>("/transactions");
   if (activity.error)
     return (
       <p className="dashboard-error form-error" role="alert">
-        {activity.error}
+        {t(activity.error)}
       </p>
     );
   if (!activity.data)
     return (
       <p className="subtext" role="status">
-        Loading recent transactions…
+        {t("Loading recent transactions…")}
       </p>
     );
   return <RecentTransactions records={activity.data.data.slice(0, 5)} />;

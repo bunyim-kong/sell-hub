@@ -1,9 +1,12 @@
 "use client";
 
+import {
+  useDisplayDate,
+  useText,
+} from "@/app/(workspace)/_components/language";
 import Link from "next/link";
 import {
   currency,
-  displayDate,
   integer,
   type Page,
   type Transaction,
@@ -15,6 +18,8 @@ import { Notice, PageHeading, Pagination, ProductName } from "./page-ui";
 import { useFilters, useResource } from "./use-resource";
 
 export function Transactions({ admin = false }: { admin?: boolean }) {
+  const t = useText();
+  const displayDate = useDisplayDate();
   const filters = useFilters();
   const query = filters.query(
     admin ? ["q", "type", "from", "to", "page"] : ["q", "from", "to", "page"],
@@ -36,11 +41,11 @@ export function Transactions({ admin = false }: { admin?: boolean }) {
       <section className="panel dashboard-panel data-panel">
         <div className="filter-row">
           <label className="field">
-            Search transactions
+            {t("Search transactions")}
             <input
               type="search"
               maxLength={150}
-              placeholder="Product, invoice, or reference"
+              placeholder={t("Product, invoice, or reference")}
               value={filters.get("q")}
               onChange={(event) => filters.set({ q: event.target.value })}
             />
@@ -80,23 +85,23 @@ export function Transactions({ admin = false }: { admin?: boolean }) {
               <div
                 className="table-scroll"
                 role="region"
-                aria-label="Transaction results"
+                aria-label={t("Transaction results")}
                 tabIndex={0}
               >
-                <table aria-label="Transactions">
+                <table aria-label={t("Transactions")}>
                   <thead>
                     <tr>
-                      <th scope="col">Reference</th>
-                      <th scope="col">Type</th>
-                      <th scope="col">Product</th>
+                      <th scope="col">{t("Reference")}</th>
+                      <th scope="col">{t("Type")}</th>
+                      <th scope="col">{t("Product")}</th>
                       <th scope="col" className="numeric numeric-center">
-                        Qty
+                        {t("Qty")}
                       </th>
                       <th scope="col" className="numeric">
-                        Total
+                        {t("Total")}
                       </th>
-                      <th scope="col">Date</th>
-                      <th scope="col">Note</th>
+                      <th scope="col">{t("Date")}</th>
+                      <th scope="col">{t("Note")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -118,16 +123,16 @@ export function Transactions({ admin = false }: { admin?: boolean }) {
                           )}
                           {row.invoice_number && (
                             <span className="subtext">
-                              Invoice {row.invoice_number}
+                              {t("Invoice")} {row.invoice_number}
                             </span>
                           )}
                         </td>
                         <td>
                           {row.type === "sale"
-                            ? "Sale"
+                            ? t("Sale")
                             : row.receipt_kind === "opening"
-                              ? "Opening stock"
-                              : "Stock-in"}
+                              ? t("Opening stock")
+                              : t("Stock-in")}
                         </td>
                         <td>
                           <ProductName
@@ -157,7 +162,9 @@ export function Transactions({ admin = false }: { admin?: boolean }) {
                 </table>
               </div>
             ) : (
-              <p className="list-empty">No transactions match these filters.</p>
+              <p className="list-empty">
+                {t("No transactions match these filters.")}
+              </p>
             )}
             <Pagination
               result={data}

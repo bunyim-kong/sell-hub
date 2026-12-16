@@ -1,10 +1,11 @@
 import { Suspense, type ReactNode } from "react";
 import { WorkspaceShell } from "./_components/workspace-shell";
+import { PageLoading } from "./_components/page-ui";
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <WorkspaceShell>
-      <Suspense fallback={<p role="status">Loading page…</p>}>{children}</Suspense>
+      <Suspense fallback={<PageLoading />}>{children}</Suspense>
     </WorkspaceShell>
   );
 }

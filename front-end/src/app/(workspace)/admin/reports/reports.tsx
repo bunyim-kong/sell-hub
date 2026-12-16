@@ -1,6 +1,10 @@
 "use client";
 
-import { currency, displayDate, integer, type Report } from "@/lib/sell-room";
+import {
+  useDisplayDate,
+  useText,
+} from "@/app/(workspace)/_components/language";
+import { currency, integer, type Report } from "@/lib/sell-room";
 import { DateFilter } from "@/app/(workspace)/_components/date-filter";
 import { Notice, PageHeading } from "@/app/(workspace)/_components/page-ui";
 import {
@@ -9,6 +13,8 @@ import {
 } from "@/app/(workspace)/_components/use-resource";
 
 function DailySales({ days }: { days: Report["daily_sales"] }) {
+  const t = useText();
+  const displayDate = useDisplayDate();
   const highest = Math.max(0, ...days.map((day) => Number(day.total)));
 
   return (
@@ -16,7 +22,7 @@ function DailySales({ days }: { days: Report["daily_sales"] }) {
       className="panel dashboard-panel"
       aria-labelledby="daily-sales-title"
     >
-      <h2 id="daily-sales-title">Daily sales</h2>
+      <h2 id="daily-sales-title">{t("Daily sales")}</h2>
       {highest > 0 ? (
         <>
           <div className="chart-scroll">
@@ -52,14 +58,14 @@ function DailySales({ days }: { days: Report["daily_sales"] }) {
             </div>
           </div>
           <details className="report-details">
-            <summary>View daily totals</summary>
+            <summary>{t("View daily totals")}</summary>
             <div className="table-scroll">
-              <table aria-label="Daily sales totals">
+              <table aria-label={t("Daily sales totals")}>
                 <thead>
                   <tr>
-                    <th scope="col">Date</th>
+                    <th scope="col">{t("Date")}</th>
                     <th scope="col" className="numeric">
-                      Total
+                      {t("Total")}
                     </th>
                   </tr>
                 </thead>
@@ -78,13 +84,14 @@ function DailySales({ days }: { days: Report["daily_sales"] }) {
           </details>
         </>
       ) : (
-        <p className="list-empty">No sales in the selected month.</p>
+        <p className="list-empty">{t("No sales in the selected month.")}</p>
       )}
     </section>
   );
 }
 
 export function Reports() {
+  const t = useText();
   const filters = useFilters();
   const { data, error, busy, reload } = useResource<{ data: Report }>(
     "/admin/reports" + filters.query(["date", "month"]),
@@ -126,42 +133,47 @@ export function Reports() {
         <>
           <dl className="metrics report-metrics">
             <div className="panel metric">
-              <dt>Sales on selected date</dt>
+              <dt>{t("Sales on selected date")}</dt>
               <dd>{currency.format(Number(report.day_sales.total))}</dd>
-              <small>{integer.format(report.day_sales.count)} sales</small>
+              <small>
+                {integer.format(report.day_sales.count)} {t("sales")}
+              </small>
             </div>
             <div className="panel metric">
-              <dt>Monthly sales</dt>
+              <dt>{t("Monthly sales")}</dt>
               <dd>{currency.format(Number(report.month_sales.total))}</dd>
-              <small>{integer.format(report.month_sales.count)} sales</small>
+              <small>
+                {integer.format(report.month_sales.count)} {t("sales")}
+              </small>
             </div>
             <div className="panel metric">
-              <dt>Units sold this month</dt>
+              <dt>{t("Units sold this month")}</dt>
               <dd>{integer.format(report.month_sales.units)}</dd>
             </div>
             <div className="panel metric">
-              <dt>Monthly purchase spending</dt>
+              <dt>{t("Monthly purchase spending")}</dt>
               <dd>{currency.format(Number(report.month_purchases.total))}</dd>
               <small>
-                {integer.format(report.month_purchases.units)} units received
+                {integer.format(report.month_purchases.units)}{" "}
+                {t("units received")}
               </small>
             </div>
           </dl>
           <div className="dashboard-grid">
             <DailySales days={report.daily_sales} />
             <section className="panel dashboard-panel">
-              <h2>Best-selling products</h2>
+              <h2>{t("Best-selling products")}</h2>
               {report.best_sellers.length ? (
                 <div className="table-scroll">
-                  <table aria-label="Best-selling products">
+                  <table aria-label={t("Best-selling products")}>
                     <thead>
                       <tr>
-                        <th scope="col">Product</th>
+                        <th scope="col">{t("Product")}</th>
                         <th scope="col" className="numeric">
-                          Units
+                          {t("Units")}
                         </th>
                         <th scope="col" className="numeric">
-                          Sales
+                          {t("Sales")}
                         </th>
                       </tr>
                     </thead>
@@ -182,7 +194,7 @@ export function Reports() {
                 </div>
               ) : (
                 <p className="list-empty">
-                  No products sold in the selected month.
+                  {t("No products sold in the selected month.")}
                 </p>
               )}
             </section>

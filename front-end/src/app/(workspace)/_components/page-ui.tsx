@@ -1,3 +1,5 @@
+"use client";
+
 import type { ReactNode } from "react";
 import {
   integer,
@@ -6,6 +8,7 @@ import {
   type StockStatus,
 } from "@/lib/sell-room";
 import { FilterSelect } from "./filter-select";
+import { useText } from "./language";
 
 export const statuses: Record<StockStatus, string> = {
   in_stock: "In stock",
@@ -22,11 +25,12 @@ export function PageHeading({
   description?: string;
   action?: ReactNode;
 }) {
+  const t = useText();
   return (
     <header className="page-header">
       <div>
-        <h1>{title}</h1>
-        {description && <p>{description}</p>}
+        <h1>{t(title)}</h1>
+        {description && <p>{t(description)}</p>}
       </div>
       {action}
     </header>
@@ -42,6 +46,7 @@ export function Notice({
   error?: boolean;
   retry?: () => void;
 }) {
+  const t = useText();
   return (
     <div
       className={
@@ -51,14 +56,14 @@ export function Notice({
       }
       role={error ? "alert" : "status"}
     >
-      {message}
+      {t(message)}
       {retry && (
         <button
           className="secondary-button retry-button"
           type="button"
           onClick={retry}
         >
-          Try again
+          {t("Try again")}
         </button>
       )}
     </div>
@@ -87,7 +92,8 @@ export function ProductName({
 }
 
 export function Status({ status }: { status: StockStatus }) {
-  return <span className={"status-pill " + status}>{statuses[status]}</span>;
+  const t = useText();
+  return <span className={"status-pill " + status}>{t(statuses[status])}</span>;
 }
 
 export function Pagination<T>({
@@ -97,13 +103,16 @@ export function Pagination<T>({
   result: Page<T>;
   onPage: (page: number) => void;
 }) {
+  const t = useText();
   if (result.last_page < 2 && result.current_page <= 1) return null;
 
   return (
-    <nav aria-label="Result pages" className="pagination">
+    <nav aria-label={t("Result pages")} className="pagination">
       <span>
-        Page {integer.format(result.current_page)} of{" "}
-        {integer.format(result.last_page)}
+        {t("Page {page} of {total}", {
+          page: integer.format(result.current_page),
+          total: integer.format(result.last_page),
+        })}
       </span>
       <div className="action-list">
         <button
@@ -114,7 +123,7 @@ export function Pagination<T>({
             onPage(Math.min(result.last_page, result.current_page - 1))
           }
         >
-          Previous
+          {t("Previous")}
         </button>
         <button
           type="button"
@@ -122,11 +131,16 @@ export function Pagination<T>({
           disabled={result.current_page >= result.last_page}
           onClick={() => onPage(result.current_page + 1)}
         >
-          Next
+          {t("Next")}
         </button>
       </div>
     </nav>
   );
+}
+
+export function PageLoading() {
+  const t = useText();
+  return <p role="status">{t("Loading page…")}</p>;
 }
 
 export function StatusSelect({

@@ -1,10 +1,13 @@
 "use client";
 
+import {
+  useDisplayDate,
+  useText,
+} from "@/app/(workspace)/_components/language";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
   currency,
-  displayDate,
   integer,
   type Overview,
   type StockStatus,
@@ -29,6 +32,7 @@ function DashboardCards({
   overview: Overview;
   admin: boolean;
 }) {
+  const t = useText();
   const sales = overview.sales_today;
   const cards = [
     {
@@ -69,9 +73,9 @@ function DashboardCards({
     <dl className="metrics">
       {cards.map(({ label, value, caption }) => (
         <div className="panel metric" key={label}>
-          <dt>{label}</dt>
+          <dt>{t(label)}</dt>
           <dd>{value}</dd>
-          <small>{caption}</small>
+          <small>{t(caption)}</small>
         </div>
       ))}
     </dl>
@@ -79,12 +83,13 @@ function DashboardCards({
 }
 
 function QuickActions({ actions }: { actions: Shortcut[] }) {
+  const t = useText();
   return (
     <section
       className="panel dashboard-panel quick-actions"
       aria-labelledby="quick-actions"
     >
-      <h2 id="quick-actions">Quick actions</h2>
+      <h2 id="quick-actions">{t("Quick actions")}</h2>
       <div className="action-list">
         {actions.map(({ label, icon, href }, index) => (
           <Link
@@ -95,7 +100,7 @@ function QuickActions({ actions }: { actions: Shortcut[] }) {
             key={href}
           >
             <Icon name={icon} />
-            {label}
+            {t(label)}
           </Link>
         ))}
       </div>
@@ -104,19 +109,20 @@ function QuickActions({ actions }: { actions: Shortcut[] }) {
 }
 
 function StockAlerts({ items }: { items: Overview["stock_alerts"] }) {
+  const t = useText();
   return (
     <section className="panel dashboard-panel" aria-labelledby="stock-alerts">
-      <h2 id="stock-alerts">Stock alerts</h2>
+      <h2 id="stock-alerts">{t("Stock alerts")}</h2>
       {items.length ? (
         <div className="table-scroll">
           <table aria-labelledby="stock-alerts">
             <thead>
               <tr>
-                <th scope="col">Product</th>
+                <th scope="col">{t("Product")}</th>
                 <th scope="col" className="numeric numeric-center">
-                  Qty
+                  {t("Qty")}
                 </th>
-                <th scope="col">Status</th>
+                <th scope="col">{t("Status")}</th>
               </tr>
             </thead>
             <tbody>
@@ -132,7 +138,7 @@ function StockAlerts({ items }: { items: Overview["stock_alerts"] }) {
                   </td>
                   <td>
                     <span className={"status-pill " + item.stock_status}>
-                      {statusLabels[item.stock_status]}
+                      {t(statusLabels[item.stock_status])}
                     </span>
                   </td>
                 </tr>
@@ -141,7 +147,7 @@ function StockAlerts({ items }: { items: Overview["stock_alerts"] }) {
           </table>
         </div>
       ) : (
-        <p className="empty-compact">No products need re-ordering.</p>
+        <p className="empty-compact">{t("No products need re-ordering.")}</p>
       )}
     </section>
   );
@@ -156,6 +162,8 @@ export function Dashboard({
   actions: Shortcut[];
   activity?: ReactNode;
 }) {
+  const t = useText();
+  const displayDate = useDisplayDate();
   const account = useAccount();
   const { data, error, busy, reload } = useResource<{ data: Overview }>(
     admin ? "/admin/dashboard" : "/dashboard",
@@ -166,7 +174,7 @@ export function Dashboard({
     <>
       <header className="page-header">
         <div>
-          <h1>Welcome back, {account.name}</h1>
+          <h1>{t("Welcome back, {name}", { name: account.name })}</h1>
           <p>
             {overview
               ? displayDate(overview.date, {
@@ -175,7 +183,7 @@ export function Dashboard({
                   month: "long",
                   year: "numeric",
                 })
-              : "Overview of stock and sales"}
+              : t("Overview of stock and sales")}
           </p>
         </div>
         <button
@@ -185,12 +193,12 @@ export function Dashboard({
           disabled={busy}
         >
           <Icon name="refresh-cw" />
-          Refresh
+          {t("Refresh")}
         </button>
       </header>
       {error && (
         <p className="dashboard-error form-error" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
       {overview && (
@@ -205,7 +213,7 @@ export function Dashboard({
       )}
       {busy && (
         <div className="panel dashboard-panel initial-status" role="status">
-          Loading dashboard…
+          {t("Loading dashboard…")}
         </div>
       )}
     </>

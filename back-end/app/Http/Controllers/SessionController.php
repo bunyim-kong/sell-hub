@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\RegisterAccountRequest;
+use App\Http\Resources\AccountResource;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -47,9 +48,7 @@ class SessionController extends Controller
 
     public function show(Request $request): JsonResponse
     {
-        return response()->json([
-            'data' => $request->user()->only(['id', 'name', 'email', 'role']),
-        ])->header('Cache-Control', 'no-store');
+        return AccountResource::make($request->user())->response()->setStatusCode(200)->header('Cache-Control', 'no-store');
     }
 
     public function destroy(Request $request): Response

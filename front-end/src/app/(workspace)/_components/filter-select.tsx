@@ -1,4 +1,5 @@
 import { Icon } from "./workspace-icons";
+import { useText } from "./language";
 
 export function FilterSelect({
   label,
@@ -11,9 +12,10 @@ export function FilterSelect({
   options: ReadonlyArray<readonly [value: string, label: string]>;
   onChange: (value: string) => void;
 }) {
+  const t = useText();
   return (
     <label className="field">
-      {label}
+      {t(label)}
       <span className="filter-select-wrap">
         <select
           className="filter-select"
@@ -22,7 +24,7 @@ export function FilterSelect({
         >
           {options.map(([key, text]) => (
             <option key={key} value={key}>
-              {text}
+              {t(text)}
             </option>
           ))}
         </select>

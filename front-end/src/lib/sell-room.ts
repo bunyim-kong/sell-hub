@@ -1,8 +1,13 @@
-export type Account = {
+export type Theme = "light" | "dark";
+export type Language = "en" | "km";
+export type Preferences = { theme: Theme; locale: Language };
+
+export type Account = Preferences & {
   id: number;
   name: string;
   email: string;
   role: "staff" | "admin";
+  photo_url: string | null;
 };
 
 export type StockStatus = "in_stock" | "low_stock" | "out_of_stock";
@@ -56,7 +61,12 @@ export type ProductInput = {
   reorder_point: string;
 };
 
-export type Page<T> = { data: T[]; current_page: number; last_page: number; total: number };
+export type Page<T> = {
+  data: T[];
+  current_page: number;
+  last_page: number;
+  total: number;
+};
 
 export type Sale = {
   reference: string;
@@ -74,12 +84,21 @@ export type Sale = {
 };
 
 export type SaleInput = {
-  items: { product_id: number; quantity: number; expected_unit_price: string }[];
+  items: {
+    product_id: number;
+    quantity: number;
+    expected_unit_price: string;
+  }[];
   note: string;
   invoice_number: string;
 };
 
-export type ReceiptInput = { product_id: number; quantity: number; unit_cost: string; note: string };
+export type ReceiptInput = {
+  product_id: number;
+  quantity: number;
+  unit_cost: string;
+  note: string;
+};
 export type Receipt = { reference: string; quantity: number; total: string };
 
 export type Report = {
@@ -89,7 +108,12 @@ export type Report = {
   month_sales: Overview["sales_today"];
   month_purchases: { total: string; units: number };
   daily_sales: { date: string; total: string }[];
-  best_sellers: { product_id: number; name: string; units: number; total: string }[];
+  best_sellers: {
+    product_id: number;
+    name: string;
+    units: number;
+    total: string;
+  }[];
 };
 
 export class ApiError extends Error {
@@ -114,9 +138,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   const body = await response.json().catch(() => null);
   if (!response.ok) {
-    const message = response.status >= 500
-      ? "Sell Room is unavailable. Try again in a moment."
-      : body?.message ?? "The request could not be completed.";
+    const message =
+      response.status >= 500
+        ? "Sell Room is unavailable. Try again in a moment."
+        : (body?.message ?? "The request could not be completed.");
     throw new ApiError(response.status, message, body?.errors);
   }
 
@@ -124,19 +149,27 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 function csrfToken() {
-  const cookie = document.cookie.split("; ").find((part) => part.startsWith("XSRF-TOKEN="));
+  const cookie = document.cookie
+    .split("; ")
+    .find((part) => part.startsWith("XSRF-TOKEN="));
   return cookie ? decodeURIComponent(cookie.slice("XSRF-TOKEN=".length)) : "";
 }
 
-async function write<T>(path: string, body?: object, method = "POST"): Promise<T> {
-  const send = () => request<T>(path, {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      "X-XSRF-TOKEN": csrfToken(),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+async function write<T>(
+  path: string,
+  body?: object,
+  method = "POST",
+): Promise<T> {
+  const multipart = body instanceof FormData;
+  const send = () =>
+    request<T>(path, {
+      method,
+      headers: {
+        ...(!multipart && body ? { "Content-Type": "application/json" } : {}),
+        "X-XSRF-TOKEN": csrfToken(),
+      },
+      body: multipart ? body : body ? JSON.stringify(body) : undefined,
+    });
 
   if (!csrfToken()) await request("/csrf-cookie");
 
@@ -151,17 +184,41 @@ async function write<T>(path: string, body?: object, method = "POST"): Promise<T
 
 export const sellRoom = {
   read: <T>(path: string, signal?: AbortSignal) => request<T>(path, { signal }),
-  account: (signal?: AbortSignal) => request<{ data: Account }>("/me", { signal }),
+  account: (signal?: AbortSignal) =>
+    request<{ data: Account }>("/me", { signal }),
+  savePreferences: (values: Preferences) =>
+    write<{ data: Account }>("/profile", values, "PATCH"),
+  uploadPhoto: (photo: File) => {
+    const form = new FormData();
+    form.set("photo", photo);
+    return write<{ data: Account }>("/profile/photo", form);
+  },
+  removePhoto: () =>
+    write<{ data: Account }>("/profile/photo", undefined, "DELETE"),
   overview: (role: Account["role"], signal?: AbortSignal) =>
-    request<{ data: Overview }>(role === "admin" ? "/admin/dashboard" : "/dashboard", { signal }),
-  transactions: (signal?: AbortSignal) => request<{ data: Transaction[] }>("/transactions", { signal }),
-  signIn: (email: string, password: string) => write<{ data: Account }>("/login", { email, password }),
-  register: (values: { name: string; email: string; password: string; password_confirmation: string }) =>
-    write<{ data: Account }>("/register", values),
+    request<{ data: Overview }>(
+      role === "admin" ? "/admin/dashboard" : "/dashboard",
+      { signal },
+    ),
+  transactions: (signal?: AbortSignal) =>
+    request<{ data: Transaction[] }>("/transactions", { signal }),
+  signIn: (email: string, password: string) =>
+    write<{ data: Account }>("/login", { email, password }),
+  register: (values: {
+    name: string;
+    email: string;
+    password: string;
+    password_confirmation: string;
+  }) => write<{ data: Account }>("/register", values),
   signOut: () => write<void>("/logout"),
   saveProduct: (values: ProductInput, id?: number) =>
-    write<{ data: Product }>(id === undefined ? "/admin/products" : "/admin/products/" + id, values, id === undefined ? "POST" : "PATCH"),
-  archiveProduct: (id: number) => write<void>("/admin/products/" + id, undefined, "DELETE"),
+    write<{ data: Product }>(
+      id === undefined ? "/admin/products" : "/admin/products/" + id,
+      values,
+      id === undefined ? "POST" : "PATCH",
+    ),
+  archiveProduct: (id: number) =>
+    write<void>("/admin/products/" + id, undefined, "DELETE"),
   receive: (values: ReceiptInput, request_key: string) =>
     write<{ data: Receipt }>("/admin/stock-in", { ...values, request_key }),
   createSale: (values: SaleInput, request_key: string) =>
@@ -169,10 +226,15 @@ export const sellRoom = {
 };
 
 export function errorMessage(error: unknown) {
-  return error instanceof ApiError ? Object.values(error.fields)[0]?.[0] ?? error.message : "Couldn’t reach Sell Room. Try again.";
+  return error instanceof ApiError
+    ? (Object.values(error.fields)[0]?.[0] ?? error.message)
+    : "Couldn’t reach Sell Room. Try again.";
 }
 
-export const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+export const currency = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
 export const integer = new Intl.NumberFormat("en-US");
 
 export function cents(value: string): bigint {
@@ -185,10 +247,75 @@ export function validMoney(value: string): boolean {
 }
 
 export function displayCents(value: bigint): string {
-  return "$" + integer.format(value / BigInt(100)) + "." + String(value % BigInt(100)).padStart(2, "0");
+  return (
+    "$" +
+    integer.format(value / BigInt(100)) +
+    "." +
+    String(value % BigInt(100)).padStart(2, "0")
+  );
 }
 
-export function displayDate(value: string, options: Intl.DateTimeFormatOptions) {
+export function displayDate(
+  value: string,
+  options: Intl.DateTimeFormatOptions,
+  language: Language = "en",
+) {
   const iso = value.length === 10 ? value + "T00:00:00+07:00" : value;
-  return new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Phnom_Penh", ...options }).format(new Date(iso));
+  return createDateFormatter(language, {
+    timeZone: "Asia/Phnom_Penh",
+    ...options,
+  })(new Date(iso));
+}
+
+const khmerMonths: Record<string, string> = {
+  Jan: "មករា",
+  Feb: "កុម្ភៈ",
+  Mar: "មីនា",
+  Apr: "មេសា",
+  May: "ឧសភា",
+  Jun: "មិថុនា",
+  Jul: "កក្កដា",
+  Aug: "សីហា",
+  Sep: "កញ្ញា",
+  Oct: "តុលា",
+  Nov: "វិច្ឆិកា",
+  Dec: "ធ្នូ",
+};
+const khmerWeekdays: Record<string, string> = {
+  Sun: "អាទិត្យ",
+  Mon: "ចន្ទ",
+  Tue: "អង្គារ",
+  Wed: "ពុធ",
+  Thu: "ព្រហស្បតិ៍",
+  Fri: "សុក្រ",
+  Sat: "សៅរ៍",
+};
+
+export function createDateFormatter(
+  language: Language,
+  options: Intl.DateTimeFormatOptions,
+) {
+  const formatter = new Intl.DateTimeFormat(
+    language === "km" ? "km-KH" : "en-GB",
+    options,
+  );
+  if (
+    language === "en" ||
+    formatter.resolvedOptions().locale.startsWith("km")
+  ) {
+    return (date: Date) => formatter.format(date);
+  }
+
+  const fallback = new Intl.DateTimeFormat("en-GB", options);
+  return (date: Date) =>
+    fallback
+      .formatToParts(date)
+      .map(({ type, value }) => {
+        const prefix = value.slice(0, 3);
+        if (type === "month" && khmerMonths[prefix]) return khmerMonths[prefix];
+        if (type === "weekday" && khmerWeekdays[prefix])
+          return "ថ្ងៃ" + khmerWeekdays[prefix];
+        return value;
+      })
+      .join("");
 }
