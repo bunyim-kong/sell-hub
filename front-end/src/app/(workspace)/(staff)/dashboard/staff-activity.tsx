@@ -8,6 +8,7 @@ import {
   type Transaction,
 } from "@/lib/sell-room";
 import { Icon } from "@/app/(workspace)/_components/workspace-icons";
+import { ProductName } from "@/app/(workspace)/_components/page-ui";
 import { useResource } from "@/app/(workspace)/_components/use-resource";
 
 function RecentTransactions({ records }: { records: Transaction[] }) {
@@ -37,12 +38,12 @@ function RecentTransactions({ records }: { records: Transaction[] }) {
               {records.map((sale) => (
                 <tr key={sale.id}>
                   <td>
-                    <strong>{sale.product_name}</strong>
-                    {sale.product_name_km && (
-                      <span lang="km" className="subtext">
-                        {sale.product_name_km}
-                      </span>
-                    )}
+                    <ProductName
+                      product={{
+                        name: sale.product_name,
+                        name_km: sale.product_name_km,
+                      }}
+                    />
                   </td>
                   <td>{sale.invoice_number ?? sale.reference}</td>
                   <td>

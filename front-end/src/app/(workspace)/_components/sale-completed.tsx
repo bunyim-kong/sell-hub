@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { currency, displayDate, integer, type Sale } from "@/lib/sell-room";
-import { Notice, PageHeading } from "./page-ui";
+import { Notice, PageHeading, ProductName } from "./page-ui";
 import { useResource } from "./use-resource";
 
 export function SaleCompleted({
@@ -47,7 +47,7 @@ export function SaleCompleted({
               <thead>
                 <tr>
                   <th scope="col">Product</th>
-                  <th scope="col" className="numeric">
+                  <th scope="col" className="numeric numeric-center">
                     Qty
                   </th>
                   <th scope="col" className="numeric">
@@ -62,14 +62,16 @@ export function SaleCompleted({
                 {sale.items.map((line) => (
                   <tr key={line.id}>
                     <td>
-                      {line.product_name_snapshot}
-                      {line.product_name_km_snapshot && (
-                        <span className="subtext" lang="km">
-                          {line.product_name_km_snapshot}
-                        </span>
-                      )}
+                      <ProductName
+                        product={{
+                          name: line.product_name_snapshot,
+                          name_km: line.product_name_km_snapshot,
+                        }}
+                      />
                     </td>
-                    <td className="numeric">{integer.format(line.quantity)}</td>
+                    <td className="numeric numeric-center">
+                      {integer.format(line.quantity)}
+                    </td>
                     <td className="numeric">
                       {currency.format(Number(line.unit_price))}
                     </td>

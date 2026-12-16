@@ -29,11 +29,11 @@ export function InventoryView({
   return (
     <>
       <PageHeading
-        title={reorder ? "Reorder list" : "Inventory"}
+        title={reorder ? "Re-order list" : "Inventory"}
         description={
           reorder
-            ? "Products at or below their reorder point."
-            : "Current stock levels and reorder points."
+            ? "Products at or below their re-order point."
+            : "Current stock levels and re-order points."
         }
         action={
           admin && (
@@ -43,7 +43,7 @@ export function InventoryView({
           )
         }
       />
-      <section className="panel dashboard-panel">
+      <section className="panel dashboard-panel data-panel">
         <div className="filter-row">
           <label className="field">
             Search products
@@ -65,20 +65,25 @@ export function InventoryView({
         {data && (
           <>
             {data.data.length ? (
-              <div className="table-scroll">
+              <div
+                className="table-scroll"
+                role="region"
+                aria-label={reorder ? "Re-order results" : "Inventory results"}
+                tabIndex={0}
+              >
                 <table
                   aria-label={
-                    reorder ? "Products to reorder" : "Current inventory"
+                    reorder ? "Products to re-order" : "Current inventory"
                   }
                 >
                   <thead>
                     <tr>
                       <th scope="col">Product</th>
-                      <th scope="col" className="numeric">
+                      <th scope="col" className="numeric numeric-center">
                         On hand
                       </th>
-                      <th scope="col" className="numeric">
-                        Reorder point
+                      <th scope="col" className="numeric numeric-center">
+                        Re-order point
                       </th>
                       <th scope="col">Status</th>
                       {pricing && (
@@ -104,10 +109,10 @@ export function InventoryView({
                         <td>
                           <ProductName product={product} />
                         </td>
-                        <td className="numeric">
+                        <td className="numeric numeric-center">
                           {integer.format(product.stock_quantity)}
                         </td>
-                        <td className="numeric">
+                        <td className="numeric numeric-center">
                           {integer.format(product.reorder_point)}
                         </td>
                         <td>
@@ -148,7 +153,7 @@ export function InventoryView({
             ) : (
               <p className="list-empty">
                 {reorder
-                  ? "No products match these reorder filters."
+                  ? "No products match these re-order filters."
                   : "No products match these filters."}
               </p>
             )}

@@ -11,7 +11,7 @@ import {
 import { workspaceHref } from "@/lib/workspace-href";
 import { DateFilter } from "./date-filter";
 import { FilterSelect } from "./filter-select";
-import { Notice, PageHeading, Pagination } from "./page-ui";
+import { Notice, PageHeading, Pagination, ProductName } from "./page-ui";
 import { useFilters, useResource } from "./use-resource";
 
 export function Transactions({ admin = false }: { admin?: boolean }) {
@@ -33,7 +33,7 @@ export function Transactions({ admin = false }: { admin?: boolean }) {
             : "Review the sales you recorded."
         }
       />
-      <section className="panel dashboard-panel">
+      <section className="panel dashboard-panel data-panel">
         <div className="filter-row">
           <label className="field">
             Search transactions
@@ -77,14 +77,19 @@ export function Transactions({ admin = false }: { admin?: boolean }) {
         {data && (
           <>
             {data.data.length ? (
-              <div className="table-scroll">
+              <div
+                className="table-scroll"
+                role="region"
+                aria-label="Transaction results"
+                tabIndex={0}
+              >
                 <table aria-label="Transactions">
                   <thead>
                     <tr>
                       <th scope="col">Reference</th>
                       <th scope="col">Type</th>
                       <th scope="col">Product</th>
-                      <th scope="col" className="numeric">
+                      <th scope="col" className="numeric numeric-center">
                         Qty
                       </th>
                       <th scope="col" className="numeric">
@@ -125,15 +130,15 @@ export function Transactions({ admin = false }: { admin?: boolean }) {
                               : "Stock-in"}
                         </td>
                         <td>
-                          <strong>{row.product_name}</strong>
-                          {row.product_name_km && (
-                            <span className="subtext" lang="km">
-                              {row.product_name_km}
-                            </span>
-                          )}
-                          <span className="subtext">{row.product_code}</span>
+                          <ProductName
+                            product={{
+                              name: row.product_name,
+                              name_km: row.product_name_km,
+                              code: row.product_code,
+                            }}
+                          />
                         </td>
-                        <td className="numeric">
+                        <td className="numeric numeric-center">
                           {integer.format(row.quantity)}
                         </td>
                         <td className="numeric">

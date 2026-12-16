@@ -18,6 +18,59 @@ import { useTransactionKey } from "./use-transaction-key";
 
 type CartLine = { product: Product; quantity: string };
 
+function maxSaleQuantity(product: Product) {
+  return Math.min(2147483647, product.stock_quantity);
+}
+
+function CartQuantity({
+  line,
+  onChange,
+}: {
+  line: CartLine;
+  onChange: (value: string) => void;
+}) {
+  const { product, quantity } = line;
+  const amount = Number(quantity);
+  const maximum = maxSaleQuantity(product);
+
+  function step(direction: -1 | 1) {
+    const next = Math.min(maximum, Math.max(1, Math.trunc(amount) + direction));
+    onChange(String(next));
+  }
+
+  return (
+    <div className="cart-quantity">
+      <button
+        type="button"
+        aria-label={"Decrease quantity for " + product.name}
+        disabled={amount <= 1 || maximum < 1}
+        onClick={() => step(-1)}
+      >
+        −
+      </button>
+      <input
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={maximum}
+        step={1}
+        required
+        aria-label={"Quantity for " + product.name}
+        value={quantity}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <button
+        type="button"
+        aria-label={"Increase quantity for " + product.name}
+        disabled={amount >= maximum || maximum < 1}
+        onClick={() => step(1)}
+      >
+        +
+      </button>
+    </div>
+  );
+}
+
 export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
   const router = useRouter();
   const transaction = useTransactionKey();
@@ -33,7 +86,7 @@ export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
     return (
       Number.isInteger(quantity) &&
       quantity > 0 &&
-      quantity <= Math.min(2147483647, line.product.stock_quantity)
+      quantity <= maxSaleQuantity(line.product)
     );
   }
 
@@ -121,33 +174,8 @@ export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
                             each
                           </span>
                         </div>
-                        <label className="field cart-quantity">
-                          <span className="visually-hidden">
-                            Quantity for {product.name}
-                          </span>
-                          <input
-                            type="number"
-                            inputMode="numeric"
-                            min="1"
-                            max={Math.min(2147483647, product.stock_quantity)}
-                            step="1"
-                            required
-                            value={line.quantity}
-                            onChange={(event) => {
-                              const quantity = event.target.value;
-                              setCart((current) =>
-                                current.map((item) =>
-                                  item === line ? { ...item, quantity } : item,
-                                ),
-                              );
-                            }}
-                          />
-                        </label>
-                        <strong className="cart-total">
-                          {displayCents(lineTotal(line))}
-                        </strong>
                         <button
-                          className="plain-button"
+                          className="plain-button cart-remove"
                           type="button"
                           aria-label={"Remove " + product.name}
                           onClick={() =>
@@ -160,6 +188,21 @@ export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
                         >
                           Remove
                         </button>
+                        <CartQuantity
+                          line={line}
+                          onChange={(quantity) => {
+                            setCart((current) =>
+                              current.map((item) =>
+                                item.product.id === product.id
+                                  ? { ...item, quantity }
+                                  : item,
+                              ),
+                            );
+                          }}
+                        />
+                        <strong className="cart-total">
+                          {displayCents(lineTotal(line))}
+                        </strong>
                       </li>
                     );
                   })}

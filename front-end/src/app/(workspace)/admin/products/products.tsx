@@ -152,7 +152,7 @@ function ProductForm({
             />
           </label>
           <label className="field">
-            Reorder point
+            Re-order point
             <input
               name="reorder_point"
               type="number"
@@ -233,7 +233,7 @@ export function Products() {
     <>
       <PageHeading
         title="Products"
-        description="Manage product names, prices, and reorder points."
+        description="Manage product names, prices, and re-order points."
         action={
           <button
             type="button"
@@ -297,7 +297,7 @@ export function Products() {
           </div>
         </section>
       )}
-      <section className="panel dashboard-panel product-catalog">
+      <section className="panel dashboard-panel data-panel product-catalog">
         <div className="filter-row">
           <label className="field">
             Search products
@@ -319,7 +319,12 @@ export function Products() {
         {data && (
           <>
             {data.data.length ? (
-              <div className="table-scroll">
+              <div
+                className="table-scroll"
+                role="region"
+                aria-label="Product results"
+                tabIndex={0}
+              >
                 <table aria-label="Product catalog">
                   <thead>
                     <tr>
@@ -330,7 +335,7 @@ export function Products() {
                       <th scope="col" className="numeric">
                         Price
                       </th>
-                      <th scope="col" className="numeric">
+                      <th scope="col" className="numeric numeric-center">
                         On hand
                       </th>
                       <th scope="col">Status</th>
@@ -351,7 +356,7 @@ export function Products() {
                         <td className="numeric">
                           {currency.format(Number(product.selling_price))}
                         </td>
-                        <td className="numeric">
+                        <td className="numeric numeric-center">
                           {integer.format(product.stock_quantity)}
                         </td>
                         <td>

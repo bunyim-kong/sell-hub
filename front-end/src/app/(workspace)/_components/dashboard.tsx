@@ -10,6 +10,7 @@ import {
   type StockStatus,
 } from "@/lib/sell-room";
 import { Icon, type IconName } from "./workspace-icons";
+import { ProductName } from "./page-ui";
 import { useAccount } from "./workspace-shell";
 import { useResource } from "./use-resource";
 
@@ -112,7 +113,7 @@ function StockAlerts({ items }: { items: Overview["stock_alerts"] }) {
             <thead>
               <tr>
                 <th scope="col">Product</th>
-                <th scope="col" className="numeric">
+                <th scope="col" className="numeric numeric-center">
                   Qty
                 </th>
                 <th scope="col">Status</th>
@@ -122,14 +123,11 @@ function StockAlerts({ items }: { items: Overview["stock_alerts"] }) {
               {items.map((item) => (
                 <tr key={item.id}>
                   <td>
-                    <span className="product-name">{item.name}</span>
-                    {item.name_km && (
-                      <span className="subtext" lang="km">
-                        {item.name_km}
-                      </span>
-                    )}
+                    <ProductName
+                      product={{ name: item.name, name_km: item.name_km }}
+                    />
                   </td>
-                  <td className="numeric">
+                  <td className="numeric numeric-center">
                     {integer.format(item.stock_quantity)}
                   </td>
                   <td>
@@ -143,7 +141,7 @@ function StockAlerts({ items }: { items: Overview["stock_alerts"] }) {
           </table>
         </div>
       ) : (
-        <p className="empty-compact">No products need reordering.</p>
+        <p className="empty-compact">No products need re-ordering.</p>
       )}
     </section>
   );

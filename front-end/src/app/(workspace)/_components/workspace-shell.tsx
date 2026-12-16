@@ -51,7 +51,7 @@ const navigation: Record<Account["role"], Section[]> = {
         { label: "Products", icon: "package", href: "/products" },
         { label: "Stock-in", icon: "download", href: "/stock-in" },
         inventory,
-        { label: "Reorder list", icon: "list-restart", href: "/reorder" },
+        { label: "Re-order list", icon: "list-restart", href: "/reorder" },
       ],
     },
     { title: "Selling", items: [sale] },

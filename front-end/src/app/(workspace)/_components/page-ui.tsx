@@ -68,17 +68,20 @@ export function Notice({
 export function ProductName({
   product,
 }: {
-  product: Pick<Product, "name" | "name_km" | "code">;
+  product: Pick<Product, "name" | "name_km"> & Partial<Pick<Product, "code">>;
 }) {
   return (
     <>
-      <span className="product-name">{product.name}</span>
-      {product.name_km && (
-        <span lang="km" className="subtext">
-          {product.name_km}
-        </span>
-      )}
-      <span className="subtext">{product.code}</span>
+      <span className="product-name">
+        {product.name}
+        {product.name_km && (
+          <>
+            {" -\u00a0"}
+            <span lang="km">{product.name_km}</span>
+          </>
+        )}
+      </span>
+      {product.code && <span className="subtext">{product.code}</span>}
     </>
   );
 }
