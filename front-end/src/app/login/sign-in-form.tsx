@@ -69,7 +69,13 @@ export function SignInForm() {
       {registering && (
         <label>
           Full name
-          <input required name="name" autoComplete="name" maxLength={120} />
+          <input
+            required
+            name="name"
+            autoComplete="name"
+            maxLength={120}
+            placeholder="e.g. Sok Dara"
+          />
         </label>
       )}
       <label>
@@ -80,6 +86,7 @@ export function SignInForm() {
           type="email"
           autoComplete="username"
           maxLength={254}
+          placeholder="you@example.com"
         />
       </label>
       <label>
@@ -91,6 +98,7 @@ export function SignInForm() {
           autoComplete={registering ? "new-password" : "current-password"}
           minLength={registering ? 12 : undefined}
           maxLength={registering ? 72 : 255}
+          placeholder={registering ? "At least 12 characters" : "Enter your password"}
         />
       </label>
       {registering && (
@@ -102,6 +110,7 @@ export function SignInForm() {
             autoComplete="new-password"
             type="password"
             maxLength={72}
+            placeholder="Re-enter your password"
           />
         </label>
       )}

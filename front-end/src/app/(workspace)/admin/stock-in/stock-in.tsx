@@ -116,6 +116,7 @@ export function StockIn() {
                     min="1"
                     max="2147483647"
                     step="1"
+                    placeholder="12"
                     value={quantity}
                     onChange={(event) => setQuantity(event.target.value)}
                   />
@@ -129,6 +130,7 @@ export function StockIn() {
                     min="0"
                     max="9999999999.99"
                     step="0.01"
+                    placeholder="2.50"
                     value={cost}
                     onChange={(event) => setCost(event.target.value)}
                   />
@@ -138,6 +140,7 @@ export function StockIn() {
                   <textarea
                     value={note}
                     maxLength={500}
+                    placeholder={t("Add a note")}
                     onChange={(event) => setNote(event.target.value)}
                     rows={2}
                   />

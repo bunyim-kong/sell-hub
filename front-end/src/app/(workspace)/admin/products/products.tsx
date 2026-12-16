@@ -106,6 +106,7 @@ function ProductForm({
               name="code"
               required
               maxLength={40}
+              placeholder="SKU-001"
               defaultValue={product?.code}
             />
           </label>
@@ -115,6 +116,7 @@ function ProductForm({
               name="name"
               required
               maxLength={150}
+              placeholder={t("e.g. Jasmine rice")}
               defaultValue={product?.name}
             />
           </label>
@@ -124,6 +126,7 @@ function ProductForm({
               name="name_km"
               lang="km"
               maxLength={150}
+              placeholder="អង្ករផ្កាម្លិះ"
               defaultValue={product?.name_km ?? ""}
             />
           </label>
@@ -137,6 +140,7 @@ function ProductForm({
               min="0"
               max="9999999999.99"
               step="0.01"
+              placeholder="2.50"
               defaultValue={product?.unit_cost}
             />
           </label>
@@ -150,6 +154,7 @@ function ProductForm({
               min="0"
               max="9999999999.99"
               step="0.01"
+              placeholder="3.50"
               defaultValue={product?.selling_price}
             />
           </label>
@@ -163,6 +168,7 @@ function ProductForm({
               min="0"
               max="4294967295"
               step="1"
+              placeholder="5"
               defaultValue={product?.reorder_point ?? 0}
             />
           </label>

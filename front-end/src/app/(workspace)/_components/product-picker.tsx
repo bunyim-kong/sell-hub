@@ -5,6 +5,7 @@ import { useDeferredValue, useState } from "react";
 import { currency, integer, type Page, type Product } from "@/lib/sell-room";
 import { Notice, Pagination, ProductName } from "./page-ui";
 import { useResource } from "./use-resource";
+import { Icon } from "./workspace-icons";
 
 export function ProductPicker({
   onChoose,
@@ -63,7 +64,7 @@ export function ProductPicker({
                     <th scope="col" className="numeric">
                       {admin ? t("Unit cost") : t("Price")}
                     </th>
-                    <th scope="col">
+                    <th scope="col" className="picker-action">
                       <span className="visually-hidden">
                         {t("Choose product")}
                       </span>
@@ -71,45 +72,46 @@ export function ProductPicker({
                   </tr>
                 </thead>
                 <tbody>
-                  {data.data.map((product) => (
-                    <tr key={product.id}>
-                      <td>
-                        <ProductName product={product} />
-                      </td>
-                      <td className="numeric numeric-center">
-                        {integer.format(product.stock_quantity)}
-                      </td>
-                      <td className="numeric">
-                        {currency.format(
-                          Number(
-                            admin ? product.unit_cost : product.selling_price,
-                          ),
-                        )}
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className="secondary-button"
-                          disabled={
-                            disabled ||
-                            (!admin && product.stock_quantity === 0) ||
-                            blocked.includes(product.id)
-                          }
-                          aria-label={t(
-                            admin ? "Select {name}" : "Add {name}",
-                            { name: product.name },
+                  {data.data.map((product) => {
+                    const isBlocked = blocked.includes(product.id);
+                    const inCart = !admin && isBlocked;
+
+                    return (
+                      <tr key={product.id}>
+                        <td>
+                          <ProductName product={product} />
+                        </td>
+                        <td className="numeric numeric-center">
+                          {integer.format(product.stock_quantity)}
+                        </td>
+                        <td className="numeric">
+                          {currency.format(
+                            Number(
+                              admin ? product.unit_cost : product.selling_price,
+                            ),
                           )}
-                          onClick={() => onChoose(product)}
-                        >
-                          {admin
-                            ? t("Select")
-                            : blocked.includes(product.id)
-                              ? t("In cart")
-                              : t("Add")}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td className="picker-action">
+                          <button
+                            type="button"
+                            className={inCart ? "secondary-button" : "secondary-button picker-add"}
+                            disabled={
+                              disabled ||
+                              (!admin && product.stock_quantity === 0) ||
+                              isBlocked
+                            }
+                            aria-label={t(
+                              inCart ? "{name} is in cart" : admin ? "Select {name}" : "Add {name}",
+                              { name: product.name },
+                            )}
+                            onClick={() => onChoose(product)}
+                          >
+                            {inCart ? t("In cart") : <Icon name="plus" />}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

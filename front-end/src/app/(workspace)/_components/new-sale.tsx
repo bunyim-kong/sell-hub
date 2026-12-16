@@ -58,6 +58,7 @@ function CartQuantity({
         max={maximum}
         step={1}
         required
+        placeholder="1"
         aria-label={t("Quantity for {name}", { name: product.name })}
         value={quantity}
         onChange={(event) => onChange(event.target.value)}
@@ -226,6 +227,7 @@ export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
                 <input
                   value={invoice}
                   maxLength={60}
+                  placeholder="INV-001"
                   onChange={(event) => setInvoice(event.target.value)}
                 />
               </label>
@@ -235,6 +237,7 @@ export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
                   rows={2}
                   value={note}
                   maxLength={500}
+                  placeholder={t("Add a note")}
                   onChange={(event) => setNote(event.target.value)}
                 />
               </label>

@@ -5,6 +5,7 @@ import { errorMessage, sellRoom, type Account, type Preferences } from "@/lib/se
 import { AccountAvatar } from "../_components/account-avatar";
 import { useText } from "../_components/language";
 import { PageHeading } from "../_components/page-ui";
+import { Icon } from "../_components/workspace-icons";
 import { useAccount, useUpdateAccount } from "../_components/workspace-shell";
 
 const photoTypes = ["image/jpeg", "image/png", "image/webp"];
@@ -19,17 +20,11 @@ export function Profile() {
   const file = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(account.name);
   const [email, setEmail] = useState(account.email);
-  const [preferences, setPreferences] = useState<Preferences>({
-    theme: account.theme,
-    locale: account.locale,
-  });
   const [pending, setPending] = useState<Section | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const busy = pending !== null;
   const emailChanged = email.trim().toLowerCase() !== account.email.toLowerCase();
   const nameChanged = name.trim() !== account.name;
-  const preferencesChanged =
-    account.theme !== preferences.theme || account.locale !== preferences.locale;
   const memberSince = account.created_at
     ? new Intl.DateTimeFormat(account.locale, {
         month: "long",
@@ -57,6 +52,19 @@ export function Profile() {
     } finally {
       setPending(null);
     }
+  }
+
+  function changePreferences(change: Partial<Preferences>) {
+    const preferences = { theme: account.theme, locale: account.locale, ...change };
+    void save("preferences", async () => {
+      updateAccount({ ...account, ...preferences });
+      try {
+        return await sellRoom.savePreferences(preferences);
+      } catch (error) {
+        updateAccount(account);
+        throw error;
+      }
+    }, "Preferences saved.");
   }
 
   function saveDetails(event: FormEvent<HTMLFormElement>) {
@@ -174,7 +182,6 @@ export function Profile() {
                 </button>
               )}
             </div>
-            <p className="subtext">{t("JPG, PNG, or WebP. Up to 2 MB.")}</p>
             {notice("photo")}
           </div>
         </section>
@@ -187,16 +194,16 @@ export function Profile() {
               <fieldset className="fields-grid profile-fields" disabled={busy}>
                 <label className="field">
                   <span>{t("Full name")}</span>
-                  <input name="name" autoComplete="name" maxLength={120} required value={name} onChange={(event) => setName(event.currentTarget.value)} />
+                  <input name="name" autoComplete="name" maxLength={120} required placeholder={t("e.g. Sok Dara")} value={name} onChange={(event) => setName(event.currentTarget.value)} />
                 </label>
                 <label className="field">
                   <span>{t("Email address")}</span>
-                  <input name="email" type="email" autoComplete="email" maxLength={254} required value={email} onChange={(event) => setEmail(event.currentTarget.value)} />
+                  <input name="email" type="email" autoComplete="email" maxLength={254} required placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.currentTarget.value)} />
                 </label>
                 {emailChanged && (
                   <label className="field">
                     <span>{t("Current password to change email")}</span>
-                    <input name="current_password" type="password" autoComplete="current-password" maxLength={255} required />
+                    <input name="current_password" type="password" autoComplete="current-password" maxLength={255} required placeholder={t("Enter your current password")} />
                   </label>
                 )}
               </fieldset>
@@ -217,16 +224,16 @@ export function Profile() {
               <fieldset className="fields-grid profile-fields" disabled={busy}>
                 <label className="field">
                   <span>{t("Current password")}</span>
-                  <input name="current_password" type="password" autoComplete="current-password" maxLength={255} required />
+                  <input name="current_password" type="password" autoComplete="current-password" maxLength={255} required placeholder={t("Enter your current password")} />
                 </label>
                 <div className="fields-grid full-field profile-fields">
                   <label className="field">
                     <span>{t("New password")}</span>
-                    <input name="password" type="password" autoComplete="new-password" minLength={12} maxLength={72} required />
+                    <input name="password" type="password" autoComplete="new-password" minLength={12} maxLength={72} required placeholder={t("At least 12 characters")} />
                   </label>
                   <label className="field">
                     <span>{t("Confirm new password")}</span>
-                    <input name="password_confirmation" type="password" autoComplete="new-password" minLength={12} maxLength={72} required />
+                    <input name="password_confirmation" type="password" autoComplete="new-password" minLength={12} maxLength={72} required placeholder={t("Re-enter your new password")} />
                   </label>
                 </div>
               </fieldset>
@@ -241,56 +248,53 @@ export function Profile() {
 
           <section aria-labelledby="profile-preferences">
             <h2 id="profile-preferences">{t("Workspace preferences")}</h2>
-            <form
-              className="stack-form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (preferencesChanged) {
-                  void save("preferences", () => sellRoom.savePreferences(preferences), "Preferences saved.");
-                }
-              }}
-            >
-              <div className="fields-grid profile-fields">
-                <fieldset className="profile-options" disabled={busy}>
-                  <legend>{t("Appearance")}</legend>
-                  {(["light", "dark"] as const).map((theme) => (
-                    <label key={theme} className="profile-choice">
-                      <input
-                        type="radio"
-                        name="theme"
-                        value={theme}
-                        checked={preferences.theme === theme}
-                        onChange={() => setPreferences({ ...preferences, theme })}
-                      />
-                      <span>{t(theme === "light" ? "Light mode" : "Dark mode")}</span>
-                      <small>{t(theme === "light" ? "A bright, clear workspace" : "A softer workspace for low light")}</small>
-                    </label>
-                  ))}
+            <div className="profile-preferences">
+              <div className="profile-preference-group">
+                <fieldset aria-disabled={busy}>
+                  <legend>{t("Theme")}</legend>
+                  <div className="profile-options">
+                    {(["light", "dark"] as const).map((theme) => (
+                      <label key={theme} className="profile-choice">
+                        <input
+                          type="radio"
+                          name="theme"
+                          value={theme}
+                          checked={account.theme === theme}
+                          onChange={() => changePreferences({ theme })}
+                        />
+                        <span className="profile-choice-icon" aria-hidden="true">
+                          <Icon name={theme === "light" ? "sun" : "moon"} />
+                        </span>
+                        <span>{t(theme === "light" ? "Light" : "Dark")}</span>
+                        <span className="profile-choice-check"><Icon name="check" /></span>
+                      </label>
+                    ))}
+                  </div>
                 </fieldset>
-                <fieldset className="profile-options" disabled={busy}>
+              </div>
+              <div className="profile-preference-group">
+                <fieldset aria-disabled={busy}>
                   <legend>{t("Language")}</legend>
-                  {(["en", "km"] as const).map((locale) => (
-                    <label key={locale} className="profile-choice profile-language-choice">
-                      <input
-                        type="radio"
-                        name="locale"
-                        value={locale}
-                        checked={preferences.locale === locale}
-                        onChange={() => setPreferences({ ...preferences, locale })}
-                      />
-                      <span className="profile-language-name" lang={locale}>{locale === "en" ? "English" : "ភាសាខ្មែរ"}</span>
-                      <small lang={locale}>{locale === "en" ? "Use Sell Room in English" : "ប្រើ Sell Room ជាភាសាខ្មែរ"}</small>
-                    </label>
-                  ))}
+                  <div className="profile-options">
+                    {(["en", "km"] as const).map((locale) => (
+                      <label key={locale} className="profile-choice">
+                        <input
+                          type="radio"
+                          name="locale"
+                          value={locale}
+                          checked={account.locale === locale}
+                          onChange={() => changePreferences({ locale })}
+                        />
+                        <span lang={locale}>{locale === "en" ? "English" : "ភាសាខ្មែរ"}</span>
+                        <span className="profile-choice-check"><Icon name="check" /></span>
+                      </label>
+                    ))}
+                  </div>
                 </fieldset>
               </div>
-              <div className="profile-save">
-                <button type="submit" className="action-button neutral-action" disabled={busy || !preferencesChanged}>
-                  {t(pending === "preferences" ? "Saving…" : "Save preferences")}
-                </button>
-                {notice("preferences")}
-              </div>
-            </form>
+              {pending === "preferences" && <p className="subtext" role="status">{t("Saving…")}</p>}
+              {notice("preferences")}
+            </div>
           </section>
         </div>
       </div>
