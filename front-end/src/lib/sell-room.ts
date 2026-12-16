@@ -7,6 +7,7 @@ export type Account = Preferences & {
   name: string;
   email: string;
   role: "staff" | "admin";
+  created_at: string | null;
   photo_url: string | null;
 };
 
@@ -188,6 +189,13 @@ export const sellRoom = {
     request<{ data: Account }>("/me", { signal }),
   savePreferences: (values: Preferences) =>
     write<{ data: Account }>("/profile", values, "PATCH"),
+  saveAccountDetails: (values: { name?: string; email?: string; current_password?: string }) =>
+    write<{ data: Account }>("/profile/account", values, "PATCH"),
+  changePassword: (values: {
+    current_password: string;
+    password: string;
+    password_confirmation: string;
+  }) => write<{ data: Account }>("/profile/account", values, "PATCH"),
   uploadPhoto: (photo: File) => {
     const form = new FormData();
     form.set("photo", photo);

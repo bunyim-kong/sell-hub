@@ -4,10 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\AccountResource;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
@@ -24,6 +30,52 @@ class ProfileController extends Controller
         $user->forceFill($preferences)->saveOrFail();
 
         return AccountResource::make($user->refresh())->response()->header('Cache-Control', 'no-store');
+    }
+
+    public function updateAccount(Request $request): JsonResponse
+    {
+        if (is_string($email = $request->input('email'))) {
+            $request->merge(['email' => strtolower($email)]);
+        }
+
+        $userId = $request->user()->id;
+        $changes = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:120'],
+            'email' => ['sometimes', 'required', 'string', 'email', 'max:254', Rule::unique(User::class)->ignore($userId)],
+            'password' => ['sometimes', 'bail', 'required', 'string', 'confirmed', 'different:current_password', Password::min(12), 'regex:/\A[^\x00]{1,72}\z/'],
+            'current_password' => ['required_with:email,password', 'string', 'max:255'],
+        ], [
+            'current_password.required_with' => 'Enter your current password.',
+            'password.different' => 'Choose a different password.',
+            'password.regex' => 'Choose a password up to 72 bytes with no null characters.',
+        ]);
+
+        try {
+            $user = DB::transaction(function () use ($userId, $changes): User {
+                $user = User::query()->lockForUpdate()->findOrFail($userId);
+                if (isset($changes['email']) || isset($changes['password'])) {
+                    if (! Hash::check($changes['current_password'], $user->getAuthPassword())) {
+                        throw ValidationException::withMessages(['current_password' => 'The current password is incorrect.']);
+                    }
+                }
+
+                $user->fill(array_intersect_key($changes, array_flip(['name', 'email'])));
+                if ($user->isDirty('email')) {
+                    $user->email_verified_at = null;
+                }
+                if (isset($changes['password'])) {
+                    $user->password = Hash::make($changes['password']);
+                    $user->setRememberToken(Str::random(60));
+                }
+                $user->saveOrFail();
+
+                return $user;
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['email' => __('validation.unique', ['attribute' => 'email'])]);
+        }
+
+        return AccountResource::make($user)->response()->header('Cache-Control', 'no-store');
     }
 
     public function photo(Request $request): BinaryFileResponse

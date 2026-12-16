@@ -378,14 +378,15 @@ export function Products() {
                             <div className="action-list">
                               <button
                                 type="button"
-                                className="secondary-button"
+                                className="secondary-button product-edit-button"
                                 aria-label={t("Edit {name}", {
                                   name: product.name,
                                 })}
+                                title={t("Edit")}
                                 aria-haspopup="dialog"
                                 onClick={() => setEdit(product)}
                               >
-                                {t("Edit")}
+                                <Icon name="pencil" />
                               </button>
                               <button
                                 type="button"

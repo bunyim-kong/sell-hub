@@ -14,6 +14,7 @@ class AccountResource extends JsonResource
     {
         return [
             ...$this->resource->only(['id', 'name', 'email', 'role', 'theme', 'locale']),
+            'created_at' => $this->created_at?->toDateString(),
             'photo_url' => $this->profile_photo_path
                 ? route('profile.photo', ['v' => basename($this->profile_photo_path)], absolute: false)
                 : null,

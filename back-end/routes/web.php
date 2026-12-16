@@ -32,6 +32,7 @@ Route::prefix('api')->group(function () {
         Route::middleware(EnsureActiveUser::class)->group(function () {
             Route::get('me', [SessionController::class, 'show']);
             Route::patch('profile', [ProfileController::class, 'update']);
+            Route::patch('profile/account', [ProfileController::class, 'updateAccount'])->middleware('throttle:5,1');
             Route::get('profile/photo', [ProfileController::class, 'photo'])->name('profile.photo');
             Route::post('profile/photo', [ProfileController::class, 'uploadPhoto'])->middleware('throttle:10,1');
             Route::delete('profile/photo', [ProfileController::class, 'removePhoto']);
