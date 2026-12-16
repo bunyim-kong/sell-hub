@@ -891,6 +891,43 @@ td strong {
   overflow-wrap: anywhere;
 }
 
+body:has(.product-editor-dialog[open]) {
+  overflow: hidden;
+}
+.product-editor-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(540px, calc(100% - 28px));
+  max-height: calc(100dvh - 28px);
+  margin: auto;
+  padding: clamp(16px, 4vw, 24px);
+  color: var(--text);
+  box-shadow: 0 12px 36px #0f172a29;
+}
+.product-editor-dialog::backdrop {
+  background: #0f172a66;
+}
+.product-editor-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.product-editor-heading h2 {
+  font-size: 20px;
+  line-height: 1.2;
+}
+.product-editor-close {
+  width: 36px;
+  padding: 0;
+}
+.product-editor-actions {
+  justify-content: flex-end;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+
 fieldset {
   min-inline-size: 0;
   margin: 0;

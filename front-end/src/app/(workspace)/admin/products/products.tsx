@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import {
   currency,
   errorMessage,
@@ -22,6 +22,7 @@ import {
   useFilters,
   useResource,
 } from "@/app/(workspace)/_components/use-resource";
+import { Icon } from "@/app/(workspace)/_components/workspace-icons";
 
 function ProductForm({
   product,
@@ -32,8 +33,18 @@ function ProductForm({
   close: () => void;
   onSaved: () => void;
 }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    dialog.showModal();
+    codeRef.current?.focus({ preventScroll: true });
+    return () => dialog.close();
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,18 +72,35 @@ function ProductForm({
   }
 
   return (
-    <section
-      className="panel dashboard-panel content-panel"
+    <dialog
+      ref={dialogRef}
+      className="panel product-editor-dialog"
       aria-labelledby="product-form-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) close();
+      }}
     >
-      <h2 id="product-form-title">
-        {product ? "Edit product" : "Add product"}
-      </h2>
+      <header className="product-editor-heading">
+        <h2 id="product-form-title">
+          {product ? "Edit product" : "Add product"}
+        </h2>
+        <button
+          type="button"
+          className="secondary-button product-editor-close"
+          aria-label="Close product form"
+          disabled={busy}
+          onClick={close}
+        >
+          <Icon name="x" />
+        </button>
+      </header>
       <form className="stack-form" onSubmit={submit}>
         <fieldset className="fields-grid" disabled={busy}>
           <label className="field">
             Product code
             <input
+              ref={codeRef}
               name="code"
               required
               maxLength={40}
@@ -141,14 +169,7 @@ function ProductForm({
             {error}
           </p>
         )}
-        <div className="action-list">
-          <button
-            className="action-button neutral-action"
-            disabled={busy}
-            type="submit"
-          >
-            {busy ? "Saving…" : "Save product"}
-          </button>
+        <div className="action-list product-editor-actions">
           <button
             className="secondary-button"
             disabled={busy}
@@ -157,9 +178,16 @@ function ProductForm({
           >
             Cancel
           </button>
+          <button
+            className="action-button neutral-action"
+            disabled={busy}
+            type="submit"
+          >
+            {busy ? "Saving…" : "Save product"}
+          </button>
         </div>
       </form>
-    </section>
+    </dialog>
   );
 }
 
@@ -178,7 +206,6 @@ export function Products() {
   function startAdd() {
     setEdit(null);
     filters.set({ add: "1", page: filters.get("page") });
-    document.getElementById("product-editor")?.scrollIntoView();
   }
 
   function closeForm() {
@@ -212,25 +239,24 @@ export function Products() {
             type="button"
             onClick={startAdd}
             className="action-button neutral-action"
+            aria-haspopup="dialog"
           >
             Add product
           </button>
         }
       />
-      <div id="product-editor">
-        {(adding || edit) && (
-          <ProductForm
-            key={edit?.id ?? "new"}
-            product={edit ?? undefined}
-            close={closeForm}
-            onSaved={() => {
-              setMessage(edit ? "Product updated." : "Product added.");
-              closeForm();
-              reload();
-            }}
-          />
-        )}
-      </div>
+      {(adding || edit) && (
+        <ProductForm
+          key={edit?.id ?? "new"}
+          product={edit ?? undefined}
+          close={closeForm}
+          onSaved={() => {
+            setMessage(edit ? "Product updated." : "Product added.");
+            closeForm();
+            reload();
+          }}
+        />
+      )}
       {message && (
         <p className="inline-success" role="status">
           {message}
@@ -342,12 +368,8 @@ export function Products() {
                                 type="button"
                                 className="secondary-button"
                                 aria-label={"Edit " + product.name}
-                                onClick={() => {
-                                  setEdit(product);
-                                  document
-                                    .getElementById("product-editor")
-                                    ?.scrollIntoView();
-                                }}
+                                aria-haspopup="dialog"
+                                onClick={() => setEdit(product)}
                               >
                                 Edit
                               </button>
