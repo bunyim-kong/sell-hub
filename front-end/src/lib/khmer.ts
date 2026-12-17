@@ -133,7 +133,7 @@ export const khmer: Record<string, string> = {
   "Confirm stock-in": "បញ្ជាក់",
   "Select a product to enter its receipt details.":
     "ជ្រើសទំនិញដើម្បីបញ្ចូលព័ត៌មានទទួលទំនិញ។",
-  "Received {quantity} units.": "បានទទួល {quantity} ឯកតា។",
+  "Stock received.": "បានទទួលទំនិញចូលស្តុក។",
   units: "ឯកតា",
   "Manage product names, prices, and re-order points.":
     "គ្រប់គ្រងឈ្មោះទំនិញ តម្លៃ និងកម្រិតបញ្ជាទិញបន្ថែម។",
@@ -240,11 +240,14 @@ export const khmer: Record<string, string> = {
   "Review sales and purchase spending for the selected dates.":
     "ពិនិត្យការលក់ និងចំណាយលើការទិញតាមកាលបរិច្ឆេទដែលបានជ្រើស។",
   "Sales date": "ថ្ងៃលក់",
+  "Sales month": "ខែលក់",
   "Report month": "ខែរបាយការណ៍",
   "Loading report…": "កំពុងផ្ទុករបាយការណ៍…",
   "Sales on selected date": "ការលក់នៅថ្ងៃដែលបានជ្រើស",
   sales: "ការលក់",
+  sale: "ការលក់",
   "Monthly sales": "ការលក់ប្រចាំខែ",
+  "Sales so far": "ការលក់សរុបមកដល់ពេលនេះ",
   "Units sold this month": "ចំនួនដែលបានលក់ខែនេះ",
   "Monthly purchase spending": "ចំណាយលើការទិញប្រចាំខែ",
   "units received": "ឯកតាដែលបានទទួល",

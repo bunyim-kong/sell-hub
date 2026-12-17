@@ -149,9 +149,11 @@ export function Profile() {
       <div className="profile-layout">
         <section className="panel profile-identity" aria-labelledby="profile-account">
           <div className="profile-account">
-            <AccountAvatar account={account} size={72} />
-            <h2 id="profile-account">{account.name}</h2>
-            <p>{account.email}</p>
+            <AccountAvatar account={account} size={52} />
+            <div>
+              <h2 id="profile-account">{account.name}</h2>
+              <p>{account.email}</p>
+            </div>
           </div>
           <dl className="profile-meta">
             <div>

@@ -13,12 +13,23 @@ export type Account = Preferences & {
 
 export type StockStatus = "in_stock" | "low_stock" | "out_of_stock";
 
+type SalesSummary = { total: string; count: number; units: number };
+
+type SalesPeriod = {
+  date: string;
+  month: string;
+  day_sales: SalesSummary;
+  month_sales: SalesSummary;
+  daily_sales: { date: string; total: string }[];
+};
+
 export type Overview = {
   date: string;
   products: number;
   units_in_stock: number;
   low_or_out_of_stock: number;
-  sales_today: { total: string; count: number; units: number };
+  sales_today: SalesSummary;
+  sales: SalesPeriod & { all_time_sales: Pick<SalesSummary, "total" | "count"> };
   stock_alerts: {
     id: number;
     code: string;
@@ -102,13 +113,8 @@ export type ReceiptInput = {
 };
 export type Receipt = { reference: string; quantity: number; total: string };
 
-export type Report = {
-  date: string;
-  month: string;
-  day_sales: Overview["sales_today"];
-  month_sales: Overview["sales_today"];
+export type Report = SalesPeriod & {
   month_purchases: { total: string; units: number };
-  daily_sales: { date: string; total: string }[];
   best_sellers: {
     product_id: number;
     name: string;

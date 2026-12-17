@@ -2,18 +2,16 @@
 
 import { useText } from "@/app/(workspace)/_components/language";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import {
   cents,
-  currency,
   displayCents,
   errorMessage,
   integer,
   sellRoom,
   validMoney,
   type Product,
-  type Receipt,
 } from "@/lib/sell-room";
 import { Notice, PageHeading } from "@/app/(workspace)/_components/page-ui";
 import { ProductPicker } from "@/app/(workspace)/_components/product-picker";
@@ -21,6 +19,7 @@ import { useTransactionKey } from "@/app/(workspace)/_components/use-transaction
 
 export function StockIn() {
   const t = useText();
+  const router = useRouter();
   const query = useSearchParams()?.get("q") ?? "";
   const transaction = useTransactionKey();
   const [product, setProduct] = useState<Product | null>(null);
@@ -29,7 +28,6 @@ export function StockIn() {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [revision, setRevision] = useState(0);
 
   const units = Number(quantity);
@@ -43,7 +41,6 @@ export function StockIn() {
     setCost(value.unit_cost ?? "");
     setQuantity("1");
     setError("");
-    setReceipt(null);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -58,12 +55,12 @@ export function StockIn() {
       note: note.trim(),
     };
     try {
-      const { data } = await sellRoom.receive(draft, transaction.keyFor(draft));
+      await sellRoom.receive(draft, transaction.keyFor(draft));
       transaction.clear();
-      setReceipt(data);
       setProduct(null);
       setNote("");
-      setRevision(revision + 1);
+      setRevision((value) => value + 1);
+      router.replace("/admin/reorder?received=1");
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
@@ -82,14 +79,6 @@ export function StockIn() {
           </Link>
         }
       />
-      {receipt && (
-        <p className="inline-success" role="status">
-          {t("Received {quantity} units.", {
-            quantity: integer.format(receipt.quantity),
-          })}{" "}
-          {receipt.reference} · {currency.format(Number(receipt.total))}
-        </p>
-      )}
       <div className="workflow-grid">
         <ProductPicker
           key={query + revision}

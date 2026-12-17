@@ -67,7 +67,10 @@ const navigation: Record<Account["role"], Section[]> = {
     },
   ],
   staff: [
-    { items: [dashboard, inventory, { ...sale, label: "Sell" }, transactions] },
+    { items: [dashboard] },
+    { title: "Stock", items: [inventory] },
+    { title: "Selling", items: [{ ...sale, label: "Sell" }] },
+    { title: "Review", items: [transactions] },
   ],
 };
 
@@ -127,7 +130,10 @@ function Sidebar({
         id="workspace-menu"
         className={expanded ? "sidebar-menu menu-open" : "sidebar-menu"}
       >
-        <nav aria-label={t("Main navigation")}>
+        <nav
+          className={account.role === "staff" ? "staff-navigation" : undefined}
+          aria-label={t("Main navigation")}
+        >
           {navigation[account.role].map(({ title, items }) => (
             <div className="nav-group" key={title ?? "home"}>
               {title && <p className="nav-heading">{t(title)}</p>}

@@ -116,12 +116,33 @@ class StockWorkflowTest extends TestCase
             ->assertJsonPath('data.daily_sales.30.total', '0.29')
             ->assertJsonPath('data.best_sellers.0.units', 1);
         $this->getJson('/api/admin/dashboard')->assertOk()->assertJsonPath('data.sales_today.count', 1);
+        $this->getJson('/api/admin/dashboard?date=2027-01-01&month=2026-12')
+            ->assertOk()
+            ->assertJsonPath('data.sales.date', '2027-01-01')
+            ->assertJsonPath('data.sales.month', '2026-12')
+            ->assertJsonPath('data.sales.day_sales.total', '0.29')
+            ->assertJsonPath('data.sales.month_sales.total', '0.29')
+            ->assertJsonPath('data.sales.all_time_sales.total', '0.58')
+            ->assertJsonPath('data.sales.daily_sales.30.total', '0.29');
 
         $this->actingAs($staff)->getJson('/api/transactions?from=2027-01-01')->assertOk()->assertJsonPath('total', 0);
         $this->getJson('/api/transactions')->assertOk()->assertJsonPath('total', 1);
         $this->getJson('/api/transactions?type=stock_in')->assertForbidden();
         $this->getJson('/api/admin/reports')->assertForbidden();
-        $this->getJson('/api/dashboard')->assertOk()->assertJsonPath('data.sales_today.total', '0.00');
+        $this->getJson('/api/dashboard')
+            ->assertOk()
+            ->assertJsonPath('data.sales_today.total', '0.00')
+            ->assertJsonPath('data.sales.month_sales.total', '0.00')
+            ->assertJsonPath('data.sales.daily_sales.0.total', '0.00');
+        $this->getJson('/api/dashboard?date=2027-01-01&month=2026-12')
+            ->assertOk()
+            ->assertJsonPath('data.sales.day_sales.total', '0.00')
+            ->assertJsonPath('data.sales.month_sales.total', '0.29')
+            ->assertJsonPath('data.sales.all_time_sales.total', '0.29')
+            ->assertJsonPath('data.sales.daily_sales.30.total', '0.29');
+        $this->getJson('/api/dashboard?date=2026-02-30&month=2026-13')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['date', 'month']);
     }
 
     private function product(string $code): Product

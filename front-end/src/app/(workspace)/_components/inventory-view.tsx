@@ -45,6 +45,11 @@ export function InventoryView({
           )
         }
       />
+      {admin && reorder && filters.get("received") === "1" && (
+        <p className="inline-success" role="status">
+          {t("Stock received.")}
+        </p>
+      )}
       <section className="panel dashboard-panel data-panel">
         <div className="filter-row">
           <label className="field">
