@@ -7,6 +7,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -78,6 +79,11 @@ const WorkspaceAccount = createContext<Account | null>(null);
 const UpdateWorkspaceAccount = createContext<
   ((account: Account) => void) | null
 >(null);
+const WorkspaceHeadingTarget = createContext<HTMLElement | null>(null);
+
+export function useWorkspaceHeadingTarget() {
+  return useContext(WorkspaceHeadingTarget);
+}
 
 export function useAccount(): Account {
   const account = useContext(WorkspaceAccount);
@@ -306,6 +312,13 @@ function WorkspaceContent({
   children: ReactNode;
 }) {
   const t = useText();
+  const pathname = usePathname();
+  const content = useRef<HTMLElement>(null);
+  const [headingTarget, setHeadingTarget] = useState<HTMLElement | null>(null);
+
+  useLayoutEffect(() => {
+    content.current?.scrollTo({ top: 0, left: 0 });
+  }, [pathname]);
 
   return (
     <div className="workspace">
@@ -317,14 +330,19 @@ function WorkspaceContent({
         signingOut={signingOut}
         onSignOut={onSignOut}
       />
-      <main id="workspace-content" className="workspace-content">
-        {error && (
-          <p className="dashboard-error form-error" role="alert">
-            {t(error)}
-          </p>
-        )}
-        {children}
-      </main>
+      <div className="workspace-main">
+        <header className="workspace-header" ref={setHeadingTarget} />
+        <main id="workspace-content" className="workspace-content" ref={content} tabIndex={-1}>
+          {error && (
+            <p className="dashboard-error form-error" role="alert">
+              {t(error)}
+            </p>
+          )}
+          <WorkspaceHeadingTarget.Provider value={headingTarget}>
+            {children}
+          </WorkspaceHeadingTarget.Provider>
+        </main>
+      </div>
     </div>
   );
 }

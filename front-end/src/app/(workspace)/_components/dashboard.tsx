@@ -12,7 +12,7 @@ import {
   type StockStatus,
 } from "@/lib/sell-room";
 import { Icon, type IconName } from "./workspace-icons";
-import { Notice, ProductName } from "./page-ui";
+import { Notice, PageHeading, ProductName } from "./page-ui";
 import { SalesFilters } from "./sales-filters";
 import { DashboardMetrics } from "./dashboard-metrics";
 import { SalesTrend } from "./sales-trend";
@@ -118,36 +118,36 @@ export function Dashboard({
 
   return (
     <>
-      <header className={admin ? "page-header" : "page-header staff-dashboard-header"}>
-        <div>
-          <h1>{t("Welcome back, {name}", { name: account.name })}</h1>
-          <p>
-            {overview
-              ? displayDate(overview.date, {
-                  weekday: "long",
-                  day: "numeric",
-                  month: "long",
-                  year: "numeric",
-                })
-              : t("Overview of stock and sales")}
-          </p>
-        </div>
-        <button
-          type="button"
-          className="secondary-button refresh-button"
-          aria-label={t("Refresh")}
-          onClick={reload}
-          disabled={busy}
-        >
-          <Icon name="refresh-cw" />
-          <span>{t("Refresh")}</span>
-        </button>
-      </header>
+      <PageHeading
+        title="Welcome back, {name}"
+        titleValues={{ name: account.name }}
+        description={overview
+          ? displayDate(overview.date, {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            })
+          : "Overview of stock and sales"}
+        className={admin ? undefined : "staff-dashboard-header"}
+        action={
+          <button
+            type="button"
+            className="secondary-button refresh-button"
+            aria-label={t("Refresh")}
+            onClick={reload}
+            disabled={busy}
+          >
+            <Icon name="refresh-cw" />
+            <span>{t("Refresh")}</span>
+          </button>
+        }
+      />
       <SalesFilters filters={filters} period={overview?.sales} monthLabel="Sales month" />
       {error && <Notice message={error} error retry={reload} />}
       {overview && (
         <>
-          <DashboardMetrics overview={overview} />
+          <DashboardMetrics overview={overview} showAllTimeSales={admin} />
           <QuickActions actions={actions} />
           <div className="panel dashboard-grid">
             <SalesTrend

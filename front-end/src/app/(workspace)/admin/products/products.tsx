@@ -400,10 +400,10 @@ export function Products() {
                                 aria-label={t("Archive {name}", {
                                   name: product.name,
                                 })}
-                                onClick={() => {
+                                onClick={(event) => {
                                   setMutationError("");
                                   setArchive(product);
-                                  window.scrollTo({ top: 0 });
+                                  event.currentTarget.closest("main")?.scrollTo({ top: 0 });
                                 }}
                               >
                                 {t("Archive")}
