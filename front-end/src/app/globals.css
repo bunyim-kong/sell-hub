@@ -55,6 +55,15 @@
   --focus-ring: #ffad73;
 }
 
+:root[data-palette] {
+  --accent: var(--palette-color);
+  --accent-ink: var(--palette-color);
+  --focus-ring: var(--palette-color);
+  --link-ink: var(--palette-color);
+  --accent-fill: color-mix(in srgb, var(--palette-color) 15%, var(--surface));
+  --selected: color-mix(in srgb, var(--palette-color) 10%, var(--surface));
+}
+
 @font-face {
   font-family: "Khmer OS Battambang";
   src: url("/KhmerOS-Battambang.ttf") format("truetype");
@@ -1288,7 +1297,7 @@ fieldset {
   overflow-wrap: anywhere;
 }
 .report-metrics .report-metric-primary {
-  background: var(--warning-fill);
+  background: var(--accent-fill, var(--warning-fill));
 }
 .report-metric-primary :is(dt, dd) {
   color: var(--accent-ink);
@@ -1537,7 +1546,7 @@ fieldset {
   --icon-size: 24px;
   width: 52px;
   height: 52px;
-  border: 2px solid #f47b36;
+  border: 2px solid var(--accent);
   background: #344b64;
   color: #f8fafc;
 }
@@ -1587,9 +1596,11 @@ fieldset {
 .profile-preferences {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  max-width: 400px;
   gap: 10px;
   margin-top: 14px;
+}
+.profile-preference-group:not(.profile-colors) {
+  max-width: 400px;
 }
 .profile-preference-group {
   --preference-surface: #f6f8fc;
@@ -1608,6 +1619,12 @@ fieldset {
   --preference-ink: #c9b8ff;
   --preference-icon: #3c456d;
 }
+:root[data-palette] .profile-preference-group {
+  --preference-selected: var(--selected);
+  --preference-border: var(--accent);
+  --preference-ink: var(--accent-ink);
+  --preference-icon: var(--accent-fill);
+}
 .profile-preference-group legend {
   margin-bottom: 8px;
   padding: 0;
@@ -1619,6 +1636,16 @@ fieldset {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 116px), 1fr));
   gap: 8px;
+}
+.profile-colors .profile-options {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+}
+.profile-color-swatch {
+  width: 26px;
+  height: 18px;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 5px;
 }
 .profile-choice {
   position: relative;

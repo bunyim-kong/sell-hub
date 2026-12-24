@@ -24,6 +24,12 @@ class ProfileController extends Controller
         $preferences = $request->validate([
             'theme' => ['required', 'in:light,dark'],
             'locale' => ['required', 'in:en,km'],
+            'palette' => ['sometimes', 'required', 'string', Rule::in([
+                'sell-room', 'monochrome', 'midnight-violet', 'grape', 'indigo', 'blue',
+                'tonle-sap-blue', 'mekong-teal', 'emerald', 'cardamom-green', 'olive',
+                'duck-yellow', 'saffron', 'tangerine', 'angkor-sandstone', 'red',
+                'lotus-pink', 'slate', 'stone',
+            ])],
         ]);
 
         $user = $request->user();

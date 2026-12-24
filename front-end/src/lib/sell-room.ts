@@ -1,6 +1,8 @@
+import type { Palette } from "./palettes";
+
 export type Theme = "light" | "dark";
 export type Language = "en" | "km";
-export type Preferences = { theme: Theme; locale: Language };
+export type Preferences = { theme: Theme; locale: Language; palette?: Palette };
 
 export type Account = Preferences & {
   id: number;

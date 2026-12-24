@@ -22,6 +22,7 @@ class User extends Authenticatable
         'is_active' => true,
         'theme' => 'light',
         'locale' => 'en',
+        'palette' => 'sell-room',
     ];
 
     /**

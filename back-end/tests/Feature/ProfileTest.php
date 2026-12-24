@@ -26,15 +26,20 @@ class ProfileTest extends TestCase
         $otherUser = User::factory()->create();
 
         $this->actingAs($user)->getJson('/api/me')
-            ->assertOk()->assertJsonPath('data.theme', 'light')->assertJsonPath('data.locale', 'en');
-        $this->patchJson('/api/profile', ['theme' => 'blue', 'locale' => 'es'])
-            ->assertUnprocessable()->assertJsonValidationErrors(['theme', 'locale']);
-        $this->patchJson('/api/profile', ['theme' => 'dark', 'locale' => 'km', 'role' => 'admin', 'id' => $otherUser->id])
+            ->assertOk()->assertJsonPath('data.theme', 'light')->assertJsonPath('data.locale', 'en')
+            ->assertJsonPath('data.palette', 'sell-room');
+        $this->patchJson('/api/profile', ['theme' => 'blue', 'locale' => 'es', 'palette' => 'unknown'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['theme', 'locale', 'palette']);
+        $this->patchJson('/api/profile', ['theme' => 'dark', 'locale' => 'km', 'palette' => 'mekong-teal', 'role' => 'admin', 'id' => $otherUser->id])
             ->assertOk()->assertJsonPath('data.id', $user->id)->assertJsonPath('data.role', 'staff')
-            ->assertJsonPath('data.theme', 'dark')->assertJsonPath('data.locale', 'km');
+            ->assertJsonPath('data.theme', 'dark')->assertJsonPath('data.locale', 'km')
+            ->assertJsonPath('data.palette', 'mekong-teal');
 
-        $this->assertDatabaseHas('users', ['id' => $user->id, 'theme' => 'dark', 'locale' => 'km']);
-        $this->assertDatabaseHas('users', ['id' => $otherUser->id, 'theme' => 'light', 'locale' => 'en']);
+        $this->patchJson('/api/profile', ['theme' => 'light', 'locale' => 'km'])->assertOk();
+        $this->getJson('/api/me')->assertOk()->assertJsonPath('data.palette', 'mekong-teal');
+
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'theme' => 'light', 'locale' => 'km', 'palette' => 'mekong-teal']);
+        $this->assertDatabaseHas('users', ['id' => $otherUser->id, 'theme' => 'light', 'locale' => 'en', 'palette' => 'sell-room']);
     }
 
     public function test_photo_can_be_uploaded_replaced_and_removed_only_for_the_current_account(): void

@@ -17,6 +17,7 @@ import {
   sellRoom,
   type Account,
 } from "@/lib/sell-room";
+import { defaultPalette, palettes } from "@/lib/palettes";
 import { workspaceHref } from "@/lib/workspace-href";
 import { AccountAvatar } from "./account-avatar";
 import { useText, WorkspaceLanguage } from "./language";
@@ -209,16 +210,23 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   const [attempt, setAttempt] = useState(0);
   const theme = account?.theme ?? "light";
   const locale = account?.locale ?? "en";
+  const palette = account?.palette ?? defaultPalette;
 
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = theme;
     root.lang = locale;
+    if (palette !== defaultPalette && Object.hasOwn(palettes, palette)) {
+      root.dataset.palette = palette;
+      root.style.setProperty("--palette-color", palettes[palette][theme === "dark" ? "light" : "dark"]);
+    }
     return () => {
       delete root.dataset.theme;
+      delete root.dataset.palette;
+      root.style.removeProperty("--palette-color");
       root.lang = "en";
     };
-  }, [theme, locale]);
+  }, [theme, locale, palette]);
 
   useEffect(() => {
     const controller = new AbortController();
