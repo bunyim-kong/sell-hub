@@ -18,7 +18,8 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={geist.variable}>
-      <body>{children}</body>
+      {/* Browser extensions can add attributes to the body before hydration. */}
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }
