@@ -82,6 +82,11 @@
 
 * {
   box-sizing: border-box;
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
 }
 
 body {
@@ -416,10 +421,6 @@ a {
   max-height: min(60dvh, 30rem);
   overflow: auto;
   scroll-padding-block-start: 2.5rem;
-  scrollbar-width: none;
-}
-.table-scroll::-webkit-scrollbar {
-  display: none;
 }
 .table-scroll:focus-visible {
   outline: 2px solid var(--focus-ring);
@@ -1248,6 +1249,9 @@ fieldset {
   background: transparent;
   color: inherit;
 }
+.cart-stock-warning {
+  color: var(--danger-ink);
+}
 .cart-quantity button {
   border-radius: 7px;
   font-size: 18px;
@@ -1309,9 +1313,6 @@ fieldset {
   font-weight: 400;
   letter-spacing: normal;
   line-height: inherit;
-}
-.report-products {
-  margin-top: 16px;
 }
 .chart-reading {
   display: flex;
@@ -1416,21 +1417,6 @@ fieldset {
 }
 .report-table tbody tr:last-child > th {
   border-bottom: 0;
-}
-.report-table:has(.report-product) thead th:first-child {
-  width: 50%;
-}
-.report-product {
-  background: none;
-  color: var(--text);
-  font-size: inherit;
-}
-.report-product-bar {
-  display: block;
-  height: 3px;
-  margin-top: 4px;
-  border-radius: 4px;
-  background: var(--accent);
 }
 
 @media (max-width: 960px) {

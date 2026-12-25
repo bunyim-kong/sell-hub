@@ -26,6 +26,7 @@ export function Transactions({ admin = false }: { admin?: boolean }) {
   );
   const { data, busy, error, reload } = useResource<Page<Transaction>>(
     (admin ? "/admin/transactions" : "/transactions") + query,
+    { live: true },
   );
 
   return (

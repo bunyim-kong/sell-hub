@@ -115,14 +115,24 @@ export type ReceiptInput = {
 };
 export type Receipt = { reference: string; quantity: number; total: string };
 
-export type Report = SalesPeriod & {
-  month_purchases: { total: string; units: number };
-  best_sellers: {
-    product_id: number;
-    name: string;
+export type Report = {
+  start: string;
+  end: string;
+  sales: { total: string; count: number; units: number };
+  purchases: { total: string; count: number; units: number };
+  daily_sales: { date: string; total: string; count: number; units: number }[];
+  products: (Pick<Product, "id" | "code" | "name" | "name_km"> & {
     units: number;
     total: string;
-  }[];
+  })[];
+};
+
+export type ReportPurchase = Pick<Product, "code" | "name" | "name_km"> & {
+  reference: string;
+  received_at: string;
+  quantity: number;
+  unit_cost: string;
+  total: string;
 };
 
 export class ApiError extends Error {

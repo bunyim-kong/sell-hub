@@ -78,7 +78,7 @@ function RecentTransactions({ records }: { records: Transaction[] }) {
 
 export function StaffActivity() {
   const t = useText();
-  const activity = useResource<Page<Transaction>>("/transactions");
+  const activity = useResource<Page<Transaction>>("/transactions", { live: true });
   if (activity.error)
     return (
       <p className="dashboard-error form-error" role="alert">

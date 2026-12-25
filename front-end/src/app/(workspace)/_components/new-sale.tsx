@@ -15,26 +15,30 @@ import {
 } from "@/lib/sell-room";
 import { Notice, PageHeading } from "./page-ui";
 import { ProductPicker } from "./product-picker";
+import { useResource } from "./use-resource";
 import { useTransactionKey } from "./use-transaction-key";
 import { Icon } from "./workspace-icons";
 
 type CartLine = { product: Product; quantity: string };
+type Availability = Pick<Product, "id" | "stock_quantity" | "selling_price">;
+const maxQuantity = 2_147_483_647;
 
-function maxSaleQuantity(product: Product) {
-  return Math.min(2147483647, product.stock_quantity);
+function validQuantity(quantity: number) {
+  return Number.isInteger(quantity) && quantity >= 1 && quantity <= maxQuantity;
 }
 
 function CartQuantity({
   line,
+  maximum,
   onChange,
 }: {
   line: CartLine;
+  maximum: number;
   onChange: (value: string) => void;
 }) {
   const t = useText();
   const { product, quantity } = line;
   const amount = Number(quantity);
-  const maximum = maxSaleQuantity(product);
 
   function step(direction: -1 | 1) {
     const next = Math.min(maximum, Math.max(1, Math.trunc(amount) + direction));
@@ -58,6 +62,7 @@ function CartQuantity({
         max={maximum}
         step={1}
         required
+        disabled={maximum === 0}
         placeholder="1"
         aria-label={t("Quantity for {name}", { name: product.name })}
         value={quantity}
@@ -86,23 +91,39 @@ export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
 
-  function valid(line: CartLine) {
+  const [uncertainSale, setUncertainSale] = useState<string>();
+  const ids = new URLSearchParams(cart.map(({ product }) => ["ids[]", String(product.id)]));
+  const availability = useResource<{ data: Availability[] }>(
+    cart.length ? "/inventory/availability?" + ids : null,
+    { live: true },
+  );
+  const latestById = new Map(availability.data?.data.map((product) => [product.id, product]));
+  const lines = cart.map((line) => {
+    const latest = availability.data ? latestById.get(line.product.id) : line.product;
+    const maximum = Math.min(maxQuantity, latest?.stock_quantity ?? 0);
     const quantity = Number(line.quantity);
-    return (
-      Number.isInteger(quantity) &&
-      quantity > 0 &&
-      quantity <= maxSaleQuantity(line.product)
-    );
-  }
-
-  function lineTotal(line: CartLine) {
-    return valid(line)
-      ? cents(line.product.selling_price) * BigInt(Number(line.quantity))
-      : BigInt(0);
-  }
-
-  const total = cart.reduce((sum, line) => sum + lineTotal(line), BigInt(0));
-  const ready = cart.length > 0 && cart.every(valid);
+    const priceChanged = latest && cents(latest.selling_price) !== cents(line.product.selling_price);
+    const issue = !latest ? t("This product is no longer available.")
+      : maximum === 0 ? t("This product is out of stock.")
+      : quantity > maximum ? t("Only {count} available.", { count: String(maximum) })
+      : priceChanged ? t("The price changed. Remove this item and add it again.")
+      : "";
+    const total = validQuantity(quantity) ? cents(line.product.selling_price) * BigInt(quantity) : BigInt(0);
+    return { line, maximum, issue, total };
+  });
+  const draft: SaleInput = {
+    items: cart.map(({ product, quantity }) => ({
+      product_id: product.id,
+      quantity: Number(quantity),
+      expected_unit_price: product.selling_price,
+    })),
+    invoice_number: invoice.trim(),
+    note: note.trim(),
+  };
+  const draftKey = JSON.stringify(draft);
+  const retrying = uncertainSale === draftKey;
+  const ready = retrying || (lines.length > 0 && lines.every(({ line, issue }) => !issue && validQuantity(Number(line.quantity))));
+  const total = lines.reduce((sum, line) => sum + line.total, BigInt(0));
 
   function choose(product: Product) {
     setCart((current) =>
@@ -120,34 +141,28 @@ export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
     setBusy(true);
     setError("");
 
-    const draft: SaleInput = {
-      items: cart.map(({ product, quantity }) => ({
-        product_id: product.id,
-        quantity: Number(quantity),
-        expected_unit_price: product.selling_price,
-      })),
-      invoice_number: invoice.trim(),
-      note: note.trim(),
-    };
-
     try {
       const { data } = await sellRoom.createSale(
         draft,
         transaction.keyFor(draft),
       );
+      transaction.clear();
+      setUncertainSale(undefined);
+      setCart([]);
+      setInvoice("");
+      setNote("");
+      setRevision((value) => value + 1);
       router.replace(salesHref + "/" + encodeURIComponent(data.reference));
     } catch (cause) {
       const changed = cause instanceof ApiError && cause.status === 409;
-      if (changed) setRevision(revision + 1);
-      setError(
-        t(errorMessage(cause)) +
-          (changed
-            ? " " +
-              t(
-                "Remove the affected item and add it again to use its current price and stock.",
-              )
-            : ""),
-      );
+      const uncertain = !(cause instanceof ApiError) || cause.status >= 500;
+      setUncertainSale(uncertain ? draftKey : undefined);
+      if (changed) {
+        setRevision((value) => value + 1);
+        availability.reload();
+      }
+      setError(uncertain ? t("Couldn’t confirm the sale. Retry to check whether it was recorded.") : t(errorMessage(cause)));
+    } finally {
       setBusy(false);
     }
   }
@@ -171,7 +186,7 @@ export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
             <fieldset className="stack-form" disabled={busy}>
               {cart.length ? (
                 <ul className="cart-list">
-                  {cart.map((line) => {
+                  {lines.map(({ line, maximum, issue, total }) => {
                     const { product } = line;
                     return (
                       <li key={product.id}>
@@ -181,6 +196,7 @@ export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
                             {currency.format(Number(product.selling_price))}{" "}
                             {t("each")}
                           </span>
+                          {issue && <span className="subtext cart-stock-warning" role="status">{issue}</span>}
                         </div>
                         <button
                           className="plain-button cart-remove"
@@ -200,6 +216,7 @@ export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
                         </button>
                         <CartQuantity
                           line={line}
+                          maximum={maximum}
                           onChange={(quantity) => {
                             setCart((current) =>
                               current.map((item) =>
@@ -211,7 +228,7 @@ export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
                           }}
                         />
                         <strong className="cart-total">
-                          {displayCents(lineTotal(line))}
+                          {displayCents(total)}
                         </strong>
                       </li>
                     );
@@ -253,8 +270,9 @@ export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
               className="action-button neutral-action"
               disabled={!ready || busy}
               type="submit"
+              formNoValidate={retrying}
             >
-              {busy ? t("Recording sale…") : t("Confirm sale")}
+              {busy ? t("Recording sale…") : t(retrying ? "Retry sale" : "Confirm sale")}
             </button>
           </form>
         </section>

@@ -113,6 +113,7 @@ export function Dashboard({
   const filters = useFilters();
   const { data, error, busy, reload } = useResource<{ data: Overview }>(
     (admin ? "/admin/dashboard" : "/dashboard") + filters.query(["date", "month"]),
+    { live: true },
   );
   const overview = data?.data;
 
