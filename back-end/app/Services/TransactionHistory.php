@@ -30,7 +30,7 @@ final class TransactionHistory
             ->orderByDesc('occurred_at')->orderBy('type')->orderByDesc('id')
             ->paginate(25)->withQueryString()
             ->through(function (object $row): object {
-                $row->total = Money::decimal(Money::cents($row->total));
+                $row->total = $row->total === null ? null : Money::decimal(Money::cents($row->total));
                 $row->occurred_at = CarbonImmutable::parse($row->occurred_at, 'UTC')->toIso8601String();
 
                 return $row;

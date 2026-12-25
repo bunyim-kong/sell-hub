@@ -148,7 +148,7 @@ export function Transactions({ admin = false }: { admin?: boolean }) {
                           {integer.format(row.quantity)}
                         </td>
                         <td className="numeric">
-                          {currency.format(Number(row.total))}
+                          {row.total == null ? "—" : currency.format(Number(row.total))}
                         </td>
                         <td>
                           {displayDate(row.occurred_at, {

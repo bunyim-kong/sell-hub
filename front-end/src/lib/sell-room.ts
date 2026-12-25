@@ -38,7 +38,7 @@ export type Overview = {
     name: string;
     name_km: string | null;
     stock_quantity: number;
-    reorder_point: number;
+    reorder_point: number | null;
     stock_status: StockStatus;
   }[];
 };
@@ -53,14 +53,14 @@ export type Transaction = {
   product_name: string;
   product_name_km: string | null;
   quantity: number;
-  total: string;
+  total: string | null;
   occurred_at: string;
   note: string | null;
 };
 
 export type Product = Overview["stock_alerts"][number] & {
-  selling_price: string;
-  unit_cost?: string;
+  selling_price: string | null;
+  unit_cost?: string | null;
   is_active?: boolean;
   average_unit_cost?: string | null;
   stock_value?: string | null;
@@ -245,6 +245,11 @@ export const sellRoom = {
     ),
   archiveProduct: (id: number) =>
     write<void>("/admin/products/" + id, undefined, "DELETE"),
+  importProducts: (workbook: File) => {
+    const form = new FormData();
+    form.set("workbook", workbook);
+    return write<{ data: { count: number } }>("/admin/products/import", form);
+  },
   receive: (values: ReceiptInput, request_key: string) =>
     write<{ data: Receipt }>("/admin/stock-in", { ...values, request_key }),
   createSale: (values: SaleInput, request_key: string) =>

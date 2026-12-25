@@ -19,7 +19,7 @@ import { useResource } from "./use-resource";
 import { useTransactionKey } from "./use-transaction-key";
 import { Icon } from "./workspace-icons";
 
-type CartLine = { product: Product; quantity: string };
+type CartLine = { product: Product & { selling_price: string }; quantity: string };
 type Availability = Pick<Product, "id" | "stock_quantity" | "selling_price">;
 const maxQuantity = 2_147_483_647;
 
@@ -102,8 +102,9 @@ export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
     const latest = availability.data ? latestById.get(line.product.id) : line.product;
     const maximum = Math.min(maxQuantity, latest?.stock_quantity ?? 0);
     const quantity = Number(line.quantity);
-    const priceChanged = latest && cents(latest.selling_price) !== cents(line.product.selling_price);
+    const priceChanged = latest?.selling_price != null && cents(latest.selling_price) !== cents(line.product.selling_price);
     const issue = !latest ? t("This product is no longer available.")
+      : latest.selling_price == null ? t("Set a selling price before selling this product.")
       : maximum === 0 ? t("This product is out of stock.")
       : quantity > maximum ? t("Only {count} available.", { count: String(maximum) })
       : priceChanged ? t("The price changed. Remove this item and add it again.")
@@ -126,11 +127,13 @@ export function NewSale({ salesHref = "/sales" }: { salesHref?: string }) {
   const total = lines.reduce((sum, line) => sum + line.total, BigInt(0));
 
   function choose(product: Product) {
+    const price = product.selling_price;
+    if (price == null) return;
     setCart((current) =>
       current.length >= 100 ||
       current.some((line) => line.product.id === product.id)
         ? current
-        : [...current, { product, quantity: "1" }],
+        : [...current, { product: { ...product, selling_price: price }, quantity: "1" }],
     );
     setError("");
   }

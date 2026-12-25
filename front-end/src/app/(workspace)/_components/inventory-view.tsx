@@ -125,7 +125,7 @@ export function InventoryView({
                           {integer.format(product.stock_quantity)}
                         </td>
                         <td className="numeric numeric-center">
-                          {integer.format(product.reorder_point)}
+                          {product.reorder_point == null ? "—" : integer.format(product.reorder_point)}
                         </td>
                         <td>
                           <Status status={product.stock_status} />

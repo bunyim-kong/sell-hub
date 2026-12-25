@@ -33,7 +33,9 @@ class Product extends Model
         return match ($filters['status'] ?? null) {
             'out_of_stock' => $query->where('stock_quantity', 0),
             'low_stock' => $query->where('stock_quantity', '>', 0)->needsReorder(),
-            'in_stock' => $query->whereColumn('stock_quantity', '>', 'reorder_point'),
+            'in_stock' => $query->where('stock_quantity', '>', 0)
+                ->where(fn (Builder $stock) => $stock->whereNull('reorder_point')
+                    ->orWhereColumn('stock_quantity', '>', 'reorder_point')),
             default => $query,
         };
     }
@@ -53,7 +55,7 @@ class Product extends Model
     {
         return Attribute::get(fn (): string => match (true) {
             $this->stock_quantity === 0 => 'out_of_stock',
-            $this->stock_quantity <= $this->reorder_point => 'low_stock',
+            $this->reorder_point !== null && $this->stock_quantity <= $this->reorder_point => 'low_stock',
             default => 'in_stock',
         });
     }

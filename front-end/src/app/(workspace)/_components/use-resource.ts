@@ -8,7 +8,13 @@ type Result<T> = { key: string; data?: T; error?: string };
 
 const refreshInterval = 4_000;
 
-export function useResource<T>(path: string | null, { live = false }: { live?: boolean } = {}) {
+export function useResource<T>(
+  path: string | null,
+  {
+    live = false,
+    read = sellRoom.read<T>,
+  }: { live?: boolean; read?: (path: string, signal: AbortSignal) => Promise<T> } = {},
+) {
   const router = useRouter();
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result<T>>();
@@ -26,7 +32,7 @@ export function useResource<T>(path: string | null, { live = false }: { live?: b
       window.clearTimeout(timer);
 
       try {
-        const data = await sellRoom.read<T>(resource, controller.signal);
+        const data = await read(resource, controller.signal);
         if (!controller.signal.aborted) setResult({ key, data });
       } catch (cause: unknown) {
         if (controller.signal.aborted) return;
@@ -60,7 +66,7 @@ export function useResource<T>(path: string | null, { live = false }: { live?: b
       document.removeEventListener("visibilitychange", refreshIfVisible);
       window.removeEventListener("online", refreshIfVisible);
     };
-  }, [path, key, router, live]);
+  }, [path, key, router, live, read]);
 
   const current = result?.key === key ? result : undefined;
   return {

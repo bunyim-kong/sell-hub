@@ -261,7 +261,7 @@ export function Reports() {
           <button type="button" className={`action-button ${styles.download}`} disabled={busy || !report || exporting}
             onClick={() => { if (report) void download(report); }}>
             <Icon name="download-file" />
-            {t(exporting ? "Preparing Excel…" : "Download Excel")}
+            {t(exporting ? "Preparing Excel…" : "Export")}
           </button>
         </div>
         <div className={styles.presets} role="group" aria-label={t("Reporting period")}>

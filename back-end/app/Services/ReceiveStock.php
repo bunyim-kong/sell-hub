@@ -20,7 +20,7 @@ final class ReceiveStock
     {
         $id = (int) $input['product_id'];
         $quantity = (int) $input['quantity'];
-        $cost = Money::cents($input['unit_cost']);
+        $cost = $opening && $input['unit_cost'] === null ? null : Money::cents($input['unit_cost']);
         $note = $input['note'] ?? null;
         $key = strtolower($input['request_key']);
         $payload = $opening ? [$id, $quantity, $cost, $note, 'opening'] : [$id, $quantity, $cost, $note];
@@ -53,8 +53,8 @@ final class ReceiveStock
                     'product_id' => $id,
                     'user_id' => $actor->getKey(),
                     'quantity' => $quantity,
-                    'unit_cost' => Money::decimal($cost),
-                    'total' => Money::decimal(Money::lineTotal($cost, $quantity, 'quantity')),
+                    'unit_cost' => $cost === null ? null : Money::decimal($cost),
+                    'total' => $cost === null ? null : Money::decimal(Money::lineTotal($cost, $quantity, 'quantity')),
                     'product_code_snapshot' => $product->code,
                     'product_name_snapshot' => $product->name,
                     'product_name_km_snapshot' => $product->name_km,

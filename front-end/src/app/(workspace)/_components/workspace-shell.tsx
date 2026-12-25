@@ -14,6 +14,7 @@ import {
 import {
   ApiError,
   errorMessage,
+  integer,
   sellRoom,
   type Account,
 } from "@/lib/sell-room";
@@ -21,6 +22,8 @@ import { defaultPalette, palettes } from "@/lib/palettes";
 import { workspaceHref } from "@/lib/workspace-href";
 import { AccountAvatar } from "./account-avatar";
 import { useText, WorkspaceLanguage } from "./language";
+import { readReorderProducts, StockNotifications } from "./stock-notifications";
+import { useResource } from "./use-resource";
 import { Icon, type IconName } from "./workspace-icons";
 
 type Shortcut = { label: string; icon: IconName; href: string };
@@ -100,10 +103,16 @@ export function useUpdateAccount() {
 
 function Sidebar({
   account,
+  reorderCount,
+  reorderIds,
+  reorderMessage,
   signingOut,
   onSignOut,
 }: {
   account: Account;
+  reorderCount: number;
+  reorderIds: ReadonlySet<string> | undefined;
+  reorderMessage: string;
   signingOut: boolean;
   onSignOut: () => void;
 }) {
@@ -123,15 +132,28 @@ function Sidebar({
           Sell Room
           <span className="brand-dot" />
         </Link>
-        <button
-          type="button"
-          className="secondary-button menu-toggle"
-          aria-controls="workspace-menu"
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
-        >
-          {t(expanded ? "Close" : "Menu")}
-        </button>
+        <div className="sidebar-header-actions">
+          <button
+            type="button"
+            className="secondary-button menu-toggle"
+            aria-controls="workspace-menu"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {t(expanded ? "Close" : "Menu")}
+          </button>
+          {account.role === "admin" && (
+            <StockNotifications
+              key={account.id}
+              accountId={account.id}
+              ids={reorderIds}
+              count={reorderCount}
+              message={reorderMessage}
+              href={workspaceHref(account.role, "/reorder")}
+              onNavigate={() => setExpanded(false)}
+            />
+          )}
+        </div>
       </div>
       <div
         id="workspace-menu"
@@ -146,19 +168,29 @@ function Sidebar({
               {title && <p className="nav-heading">{t(title)}</p>}
               {items.map(({ label, icon, href }) => {
                 const destination = workspaceHref(account.role, href);
+                const showReorderBadge = href === "/reorder" && reorderCount > 0;
                 const active =
                   path === destination ||
+                  (href === "/products" && path === destination + "/archived") ||
                   (href === "/sales/new" && path.startsWith(salesHref));
                 return (
                   <Link
                     className={active ? "nav-item selected" : "nav-item"}
                     href={destination}
-                    aria-current={active ? "page" : undefined}
+                    aria-current={path === destination ? "page" : active ? "location" : undefined}
+                    aria-label={
+                      showReorderBadge ? `${t(label)} (${reorderMessage})` : undefined
+                    }
                     key={href}
                     onClick={() => setExpanded(false)}
                   >
                     <Icon name={icon} />
                     {t(label)}
+                    {showReorderBadge && (
+                      <span className="nav-count" aria-hidden="true">
+                        {integer.format(reorderCount)}
+                      </span>
+                    )}
                   </Link>
                 );
               })}
@@ -323,6 +355,17 @@ function WorkspaceContent({
   const pathname = usePathname();
   const content = useRef<HTMLElement>(null);
   const [headingTarget, setHeadingTarget] = useState<HTMLElement | null>(null);
+  const { data: reorderList, error: reorderError } = useResource(
+    account.role === "admin" ? "/reorder" : null,
+    { live: true, read: readReorderProducts },
+  );
+  const reorderCount = reorderList?.total ?? 0;
+  let reorderMessage = t(reorderError ?? "Loading stock levels…");
+  if (reorderList) {
+    if (reorderCount === 0) reorderMessage = t("No products need re-ordering.");
+    else if (reorderCount === 1) reorderMessage = t("1 product needs re-ordering.");
+    else reorderMessage = t("{count} products need re-ordering.", { count: integer.format(reorderCount) });
+  }
 
   useLayoutEffect(() => {
     content.current?.scrollTo({ top: 0, left: 0 });
@@ -335,6 +378,9 @@ function WorkspaceContent({
       </a>
       <Sidebar
         account={account}
+        reorderCount={reorderCount}
+        reorderIds={reorderList?.ids}
+        reorderMessage={reorderMessage}
         signingOut={signingOut}
         onSignOut={onSignOut}
       />

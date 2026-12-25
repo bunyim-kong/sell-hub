@@ -18,7 +18,9 @@ class AdminProductController extends Controller
 {
     public function index(ProductIndexRequest $request): JsonResponse
     {
-        $products = Product::query()->filterInventory($request->validated())
+        $filters = $request->validated();
+        $products = Product::query()->filterInventory($filters)
+            ->when(isset($filters['catalog']), fn ($query) => $query->where('is_active', $filters['catalog'] === 'active'))
             ->orderBy('name')->orderBy('id')->paginate(25)->withQueryString();
 
         return response()->json($products);

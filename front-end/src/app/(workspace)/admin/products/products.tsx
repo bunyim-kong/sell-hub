@@ -1,6 +1,7 @@
 "use client";
 
 import { useText } from "@/app/(workspace)/_components/language";
+import Link from "next/link";
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import {
   currency,
@@ -24,6 +25,8 @@ import {
   useResource,
 } from "@/app/(workspace)/_components/use-resource";
 import { Icon } from "@/app/(workspace)/_components/workspace-icons";
+import { ArchiveProduct } from "./archive-product";
+import { ProductImport } from "./product-import";
 
 function ProductForm({
   product,
@@ -136,12 +139,12 @@ function ProductForm({
               name="unit_cost"
               type="number"
               inputMode="decimal"
-              required
+              required={!product}
               min="0"
               max="9999999999.99"
               step="0.01"
               placeholder="2.50"
-              defaultValue={product?.unit_cost}
+              defaultValue={product?.unit_cost ?? ""}
             />
           </label>
           <label className="field">
@@ -150,12 +153,12 @@ function ProductForm({
               name="selling_price"
               type="number"
               inputMode="decimal"
-              required
+              required={!product}
               min="0"
               max="9999999999.99"
               step="0.01"
               placeholder="3.50"
-              defaultValue={product?.selling_price}
+              defaultValue={product?.selling_price ?? ""}
             />
           </label>
           <label className="field">
@@ -164,12 +167,12 @@ function ProductForm({
               name="reorder_point"
               type="number"
               inputMode="numeric"
-              required
+              required={!product}
               min="0"
               max="4294967295"
               step="1"
               placeholder="5"
-              defaultValue={product?.reorder_point ?? 0}
+              defaultValue={product ? (product.reorder_point ?? "") : 0}
             />
           </label>
         </fieldset>
@@ -200,19 +203,20 @@ function ProductForm({
   );
 }
 
-export function Products() {
+export function Products({ archived = false }: { archived?: boolean }) {
   const t = useText();
   const filters = useFilters();
+  const query = new URLSearchParams(filters.query(archived ? ["q", "page"] : ["q", "status", "page"]));
+  query.set("catalog", archived ? "archived" : "active");
   const { data, busy, error, reload } = useResource<Page<Product>>(
-    "/admin/products" + filters.query(["q", "status", "page"]),
+    "/admin/products?" + query,
     { live: true },
   );
   const [edit, setEdit] = useState<Product | null>(null);
   const [archive, setArchive] = useState<Product | null>(null);
-  const [archiving, setArchiving] = useState(false);
-  const [mutationError, setMutationError] = useState("");
   const [message, setMessage] = useState("");
-  const adding = filters.get("add") === "1";
+  const [importing, setImporting] = useState(false);
+  const adding = !archived && filters.get("add") === "1";
 
   function startAdd() {
     setEdit(null);
@@ -224,37 +228,23 @@ export function Products() {
     if (adding) filters.set({ add: "", page: filters.get("page") });
   }
 
-  async function confirmArchive() {
-    if (!archive || archiving) return;
-    setArchiving(true);
-    setMutationError("");
-    try {
-      await sellRoom.archiveProduct(archive.id);
-      setMessage(t("{name} archived.", { name: archive.name }));
-      setArchive(null);
-      reload();
-    } catch (cause) {
-      setMutationError(errorMessage(cause));
-    } finally {
-      setArchiving(false);
-    }
-  }
-
   return (
     <>
       <PageHeading
-        title="Products"
-        description="Manage product names, prices, and re-order points."
-        action={
+        title={archived ? "Archived products" : "Products"}
+        description={archived ? "Products removed from active inventory and sales." : "Manage product names, prices, and re-order points."}
+        className="products-page-heading"
+        action={!archived && (
           <button
             type="button"
             onClick={startAdd}
             className="action-button neutral-action"
             aria-haspopup="dialog"
           >
+            <Icon name="plus" />
             {t("Add product")}
           </button>
-        }
+        )}
       />
       {(adding || edit) && (
         <ProductForm
@@ -268,50 +258,67 @@ export function Products() {
           }}
         />
       )}
+      {importing && (
+        <ProductImport
+          close={() => setImporting(false)}
+          onImported={(count) => {
+            setMessage(count === 1
+              ? t("1 product imported.")
+              : t("{count} products imported.", { count: integer.format(count) }));
+            setImporting(false);
+            reload();
+          }}
+        />
+      )}
       {message && (
         <p className="inline-success" role="status">
           {message}
         </p>
       )}
       {archive && (
-        <section
-          className="panel dashboard-panel content-panel"
-          aria-labelledby="archive-heading"
-        >
-          <h2 id="archive-heading">
-            {t("Archive {name}?", { name: archive.name })}
-          </h2>
-          <p className="subtext">
-            {t(
-              "The product will be removed from active inventory and sales. Its transaction history stays available.",
-            )}
-          </p>
-          {mutationError && (
-            <p className="form-error" role="alert">
-              {t(mutationError)}
-            </p>
-          )}
-          <div className="action-list">
-            <button
-              className="secondary-button danger-button"
-              type="button"
-              disabled={archiving}
-              onClick={confirmArchive}
-            >
-              {archiving ? t("Archiving…") : t("Archive product")}
-            </button>
-            <button
-              className="secondary-button"
-              type="button"
-              disabled={archiving}
-              onClick={() => setArchive(null)}
-            >
-              {t("Cancel")}
-            </button>
-          </div>
-        </section>
+        <ArchiveProduct
+          product={archive}
+          close={() => setArchive(null)}
+          onArchived={() => {
+            setMessage(t("{name} archived.", { name: archive.name }));
+            setArchive(null);
+            if (data?.data.length === 1 && data.current_page === data.last_page && data.current_page > 1) {
+              filters.set({ page: String(data.current_page - 1) });
+            } else {
+              reload();
+            }
+          }}
+        />
       )}
       <section className="panel dashboard-panel data-panel product-catalog">
+        <div className="product-catalog-toolbar">
+          <nav className="product-catalog-tabs" aria-label={t("Product catalog")}>
+            <Link
+              href="/admin/products"
+              aria-current={archived ? undefined : "page"}
+              aria-label={t("Active products")}
+            >
+              {t("Active")}
+            </Link>
+            <Link
+              href="/admin/products/archived"
+              aria-current={archived ? "page" : undefined}
+              aria-label={t("Archived products")}
+            >
+              {t("Archived")}
+            </Link>
+          </nav>
+          {!archived && (
+            <button
+              type="button"
+              onClick={() => setImporting(true)}
+              className="secondary-button"
+              aria-haspopup="dialog"
+            >
+              {t("Import from Excel")}
+            </button>
+          )}
+        </div>
         <div className="filter-row">
           <label className="field">
             {t("Search products")}
@@ -323,10 +330,12 @@ export function Products() {
               onChange={(event) => filters.set({ q: event.target.value })}
             />
           </label>
-          <StatusSelect
-            value={filters.get("status")}
-            onChange={(status) => filters.set({ status })}
-          />
+          {!archived && (
+            <StatusSelect
+              value={filters.get("status")}
+              onChange={(status) => filters.set({ status })}
+            />
+          )}
         </div>
         {busy && <Notice message="Loading products…" />}
         {error && <Notice message={error} error retry={reload} />}
@@ -353,7 +362,7 @@ export function Products() {
                         {t("On hand")}
                       </th>
                       <th scope="col">{t("Status")}</th>
-                      <th scope="col">{t("Actions")}</th>
+                      {!archived && <th scope="col">{t("Actions")}</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -363,12 +372,12 @@ export function Products() {
                           <ProductName product={product} />
                         </td>
                         <td className="numeric">
-                          {product.unit_cost === undefined
+                          {product.unit_cost == null
                             ? "—"
                             : currency.format(Number(product.unit_cost))}
                         </td>
                         <td className="numeric">
-                          {currency.format(Number(product.selling_price))}
+                          {product.selling_price == null ? "—" : currency.format(Number(product.selling_price))}
                         </td>
                         <td className="numeric numeric-center">
                           {integer.format(product.stock_quantity)}
@@ -380,8 +389,8 @@ export function Products() {
                             <Status status={product.stock_status} />
                           )}
                         </td>
-                        <td>
-                          {product.is_active !== false && (
+                        {!archived && (
+                          <td>
                             <div className="action-list">
                               <button
                                 type="button"
@@ -401,17 +410,14 @@ export function Products() {
                                 aria-label={t("Archive {name}", {
                                   name: product.name,
                                 })}
-                                onClick={(event) => {
-                                  setMutationError("");
-                                  setArchive(product);
-                                  event.currentTarget.closest("main")?.scrollTo({ top: 0 });
-                                }}
+                                aria-haspopup="dialog"
+                                onClick={() => setArchive(product)}
                               >
                                 {t("Archive")}
                               </button>
                             </div>
-                          )}
-                        </td>
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>

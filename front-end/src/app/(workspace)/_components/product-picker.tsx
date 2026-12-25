@@ -76,6 +76,7 @@ export function ProductPicker({
                   {data.data.map((product) => {
                     const isBlocked = blocked.includes(product.id);
                     const inCart = !admin && isBlocked;
+                    const price = admin ? product.unit_cost : product.selling_price;
 
                     return (
                       <tr key={product.id}>
@@ -86,11 +87,7 @@ export function ProductPicker({
                           {integer.format(product.stock_quantity)}
                         </td>
                         <td className="numeric">
-                          {currency.format(
-                            Number(
-                              admin ? product.unit_cost : product.selling_price,
-                            ),
-                          )}
+                          {price != null ? currency.format(Number(price)) : admin ? "—" : t("Price not set")}
                         </td>
                         <td className="picker-action">
                           <button
@@ -98,7 +95,7 @@ export function ProductPicker({
                             className={inCart ? "secondary-button" : "secondary-button picker-add"}
                             disabled={
                               disabled ||
-                              (!admin && product.stock_quantity === 0) ||
+                              (!admin && (product.stock_quantity === 0 || product.selling_price == null)) ||
                               isBlocked
                             }
                             aria-label={t(

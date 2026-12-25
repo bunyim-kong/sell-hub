@@ -3,6 +3,7 @@
 use App\Http\Controllers\admin\AdminDashboardController;
 use App\Http\Controllers\admin\AdminInventoryController;
 use App\Http\Controllers\admin\AdminProductController;
+use App\Http\Controllers\admin\AdminProductImportController;
 use App\Http\Controllers\admin\AdminReportController;
 use App\Http\Controllers\admin\AdminStockReceiptController;
 use App\Http\Controllers\admin\AdminTransactionController;
@@ -56,6 +57,8 @@ Route::prefix('api')->group(function () {
                 Route::get('inventory', [AdminInventoryController::class, 'index']);
                 Route::get('products', [AdminProductController::class, 'index']);
                 Route::post('products', [AdminProductController::class, 'store']);
+                Route::post('products/import', [AdminProductImportController::class, 'store']);
+                Route::get('products/import-template', [AdminProductImportController::class, 'template']);
                 Route::patch('products/{product}', [AdminProductController::class, 'update']);
                 Route::delete('products/{product}', [AdminProductController::class, 'archive']);
                 Route::post('stock-in', [AdminStockReceiptController::class, 'store']);

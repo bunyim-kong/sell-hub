@@ -28,7 +28,7 @@ class SaveProductRequest extends FormRequest
             $code->ignore($product);
         }
 
-        $rules = ProductRules::fields();
+        $rules = ProductRules::fields(allowMissingDetails: $product instanceof Product);
         $rules['code'][] = $code;
 
         if ($product instanceof Product) {

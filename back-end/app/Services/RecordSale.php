@@ -38,6 +38,7 @@ final class RecordSale
                         abort(409, 'One or more products are no longer available in the requested quantity.');
                     }
 
+                    abort_if($product->selling_price === null, 409, 'Set a selling price before selling this product.');
                     $unitPrice = Money::cents($product->selling_price);
 
                     if ($unitPrice !== $item['price']) {

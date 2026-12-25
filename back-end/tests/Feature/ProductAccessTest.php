@@ -114,4 +114,26 @@ class ProductAccessTest extends TestCase
 
         $this->assertDatabaseCount('products', 1);
     }
+
+    public function test_archiving_moves_a_product_from_the_active_to_the_archived_catalog(): void
+    {
+        $this->actingAsAdmin(User::factory()->create(['role' => 'admin']));
+        $product = Product::create([
+            'code' => 'ARCHIVE-ME',
+            'name' => 'Product to archive',
+            'unit_cost' => '0.25',
+            'selling_price' => '0.50',
+            'reorder_point' => 5,
+        ]);
+
+        $this->getJson('/api/admin/products?catalog=active')->assertOk()->assertJsonPath('total', 1);
+        $this->getJson('/api/admin/products?catalog=archived')->assertOk()->assertJsonPath('total', 0);
+        $this->deleteJson('/api/admin/products/'.$product->id)->assertNoContent();
+        $this->getJson('/api/admin/products?catalog=active')->assertOk()->assertJsonPath('total', 0);
+        $this->getJson('/api/admin/products?catalog=archived&q=ARCHIVE-ME')->assertOk()
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('data.0.id', $product->id)
+            ->assertJsonPath('data.0.is_active', false);
+        $this->getJson('/api/admin/inventory')->assertOk()->assertJsonPath('total', 0);
+    }
 }
