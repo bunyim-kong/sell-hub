@@ -205,6 +205,7 @@ export function Products() {
   const filters = useFilters();
   const { data, busy, error, reload } = useResource<Page<Product>>(
     "/admin/products" + filters.query(["q", "status", "page"]),
+    { live: true },
   );
   const [edit, setEdit] = useState<Product | null>(null);
   const [archive, setArchive] = useState<Product | null>(null);
@@ -400,10 +401,10 @@ export function Products() {
                                 aria-label={t("Archive {name}", {
                                   name: product.name,
                                 })}
-                                onClick={() => {
+                                onClick={(event) => {
                                   setMutationError("");
                                   setArchive(product);
-                                  window.scrollTo({ top: 0 });
+                                  event.currentTarget.closest("main")?.scrollTo({ top: 0 });
                                 }}
                               >
                                 {t("Archive")}

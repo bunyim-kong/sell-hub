@@ -44,6 +44,7 @@ Route::prefix('api')->group(function () {
             Route::can('viewAny', Product::class)->group(function () {
                 Route::get('dashboard', [DashboardController::class, 'show']);
                 Route::get('inventory', [InventoryController::class, 'index']);
+                Route::get('inventory/availability', [InventoryController::class, 'availability']);
                 Route::get('reorder', [InventoryController::class, 'reorder']);
                 Route::post('sales', [SaleController::class, 'store']);
                 Route::get('sales/{reference}', [SaleController::class, 'show'])->name('sales.show');
@@ -60,6 +61,9 @@ Route::prefix('api')->group(function () {
                 Route::post('stock-in', [AdminStockReceiptController::class, 'store']);
                 Route::get('transactions', [AdminTransactionController::class, 'index']);
                 Route::get('reports', [AdminReportController::class, 'show']);
+                Route::get('reports/period', [AdminReportController::class, 'period']);
+                Route::get('reports/purchases', [AdminReportController::class, 'purchases']);
+                Route::get('reports/export', [AdminReportController::class, 'export']);
             });
         });
     });

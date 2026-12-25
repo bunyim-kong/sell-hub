@@ -27,6 +27,7 @@ export function ProductPicker({
   const query = new URLSearchParams({ q, page: String(page) });
   const { data, error, busy, reload } = useResource<Page<Product>>(
     (admin ? "/admin/inventory" : "/inventory") + "?" + query,
+    { live: true },
   );
 
   return (

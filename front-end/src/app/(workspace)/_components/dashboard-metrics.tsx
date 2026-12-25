@@ -3,18 +3,22 @@ import { useText } from "./language";
 
 export function DashboardMetrics({
   overview: { products, sales, date },
+  showAllTimeSales,
 }: {
   overview: Overview;
+  showAllTimeSales: boolean;
 }) {
   const t = useText();
   const cards = [
     { label: sales.date === date ? "Sales today" : "Sales on selected date", summary: sales.day_sales },
     { label: "Monthly sales", summary: sales.month_sales },
-    { label: "Sales so far", summary: sales.all_time_sales },
+    ...(showAllTimeSales
+      ? [{ label: "Sales so far", summary: sales.all_time_sales }]
+      : []),
   ];
 
   return (
-    <dl className="panel metrics report-metrics">
+    <dl className={`panel metrics report-metrics${showAllTimeSales ? "" : " staff-dashboard-metrics"}`}>
       <div className="metric">
         <dt>{t("Active products")}</dt>
         <dd>{integer.format(products)}</dd>

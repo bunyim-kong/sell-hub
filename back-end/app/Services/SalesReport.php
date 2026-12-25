@@ -53,11 +53,8 @@ final class SalesReport
         $sales = $this->salesBetween($month, $month->addMonth());
         $daySales = $this->salesSummary($this->salesBetween($day, $day->addDay()));
 
-        $receipts = DB::table('stock_receipts')
-            ->where('kind', 'purchase')
-            ->where('received_at', '>=', $month->utc())->where('received_at', '<', $month->addMonth()->utc());
-        $cost = Money::centsExpression('stock_receipts.total');
-        $purchases = $receipts->selectRaw("COALESCE(SUM($cost), 0) AS cents, COALESCE(SUM(quantity), 0) AS units")->first();
+        $receipts = $this->purchasesBetween($month, $month->addMonth());
+        $purchases = $this->purchaseSummary($receipts);
 
         $lineTotal = Money::centsExpression('sale_items.line_total');
         $bestSellers = (clone $sales)->join('sale_items', 'sales.id', '=', 'sale_items.sale_id')
@@ -73,18 +70,112 @@ final class SalesReport
             ]);
 
         return $this->salesPeriod($day, $month, $daySales, $sales) + [
-            'month_purchases' => ['total' => Money::decimal((int) $purchases->cents), 'units' => (int) $purchases->units],
+            'month_purchases' => ['total' => $purchases['total'], 'units' => $purchases['units']],
             'best_sellers' => $bestSellers,
         ];
+    }
+
+    public function range(CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        $until = $end->addDay();
+        $sales = $this->salesBetween($start, $until);
+        $date = $this->localSaleDate($start);
+        $dailySales = $this->salesTotals($sales)->selectRaw("$date AS local_date")
+            ->groupBy('local_date')->get()->keyBy('local_date');
+
+        $items = (clone $sales)->join('sale_items', 'sales.id', '=', 'sale_items.sale_id');
+        $dailyUnits = (clone $items)->selectRaw("$date AS local_date, SUM(sale_items.quantity) AS units")
+            ->groupBy('local_date')->pluck('units', 'local_date');
+
+        $days = [];
+        for ($day = $start; $day->lessThan($until); $day = $day->addDay()) {
+            $key = $day->toDateString();
+            $days[] = [
+                'date' => $key,
+                'total' => Money::decimal((int) ($dailySales[$key]->cents ?? 0)),
+                'count' => (int) ($dailySales[$key]->sale_count ?? 0),
+                'units' => (int) ($dailyUnits[$key] ?? 0),
+            ];
+        }
+
+        $lineTotal = Money::centsExpression('sale_items.line_total');
+        $products = $items->join('products', 'sale_items.product_id', '=', 'products.id')
+            ->select('products.id', 'products.code', 'products.name', 'products.name_km')
+            ->selectRaw("SUM(sale_items.quantity) AS units, SUM($lineTotal) AS cents")
+            ->groupBy('products.id', 'products.code', 'products.name', 'products.name_km')
+            ->orderByDesc('cents')->orderBy('products.id')->get()
+            ->map(fn (object $row) => [
+                'id' => (int) $row->id,
+                'code' => $row->code,
+                'name' => $row->name,
+                'name_km' => $row->name_km,
+                'units' => (int) $row->units,
+                'total' => Money::decimal((int) $row->cents),
+            ]);
+
+        return [
+            'start' => $start->toDateString(),
+            'end' => $end->toDateString(),
+            'sales' => [
+                'total' => Money::decimal((int) $dailySales->sum('cents')),
+                'count' => (int) $dailySales->sum('sale_count'),
+                'units' => (int) $dailyUnits->sum(),
+            ],
+            'purchases' => $this->purchaseSummary($this->purchasesBetween($start, $until)),
+            'daily_sales' => $days,
+            'products' => $products,
+        ];
+    }
+
+    public function purchaseRows(CarbonImmutable $start, CarbonImmutable $end): Builder
+    {
+        return $this->purchasesBetween($start, $end->addDay())
+            ->select('reference', 'received_at', 'product_code_snapshot as code', 'product_name_snapshot as name',
+                'product_name_km_snapshot as name_km', 'quantity', 'unit_cost', 'total')
+            ->orderByDesc('received_at')->orderByDesc('id');
+    }
+
+    public function saleRows(CarbonImmutable $start, CarbonImmutable $end): Builder
+    {
+        return $this->salesBetween($start, $end->addDay())
+            ->join('sale_items', 'sales.id', '=', 'sale_items.sale_id')
+            ->select('sales.reference', 'sales.sold_at', 'sale_items.product_code_snapshot as code',
+                'sale_items.product_name_snapshot as name', 'sale_items.product_name_km_snapshot as name_km',
+                'sale_items.quantity', 'sale_items.unit_price', 'sale_items.line_total')
+            ->orderBy('sales.sold_at')->orderBy('sales.id')->orderBy('sale_items.id');
+    }
+
+    private function purchasesBetween(CarbonImmutable $start, CarbonImmutable $end): Builder
+    {
+        return DB::table('stock_receipts')->where('kind', 'purchase')
+            ->where('received_at', '>=', $start->utc())->where('received_at', '<', $end->utc());
+    }
+
+    private function purchaseSummary(Builder $receipts): array
+    {
+        $cost = Money::centsExpression('stock_receipts.total');
+        $summary = $receipts->selectRaw("COALESCE(SUM($cost), 0) AS cents, COALESCE(SUM(quantity), 0) AS units, COUNT(*) AS receipt_count")->first();
+
+        return [
+            'total' => Money::decimal((int) $summary->cents),
+            'units' => (int) $summary->units,
+            'count' => (int) $summary->receipt_count,
+        ];
+    }
+
+    private function localSaleDate(CarbonImmutable $day): string
+    {
+        $offset = $day->format('P');
+
+        return DB::getDriverName() === 'sqlite'
+            ? "date(sales.sold_at, '$offset')"
+            : "date(convert_tz(sales.sold_at, '+00:00', '$offset'))";
     }
 
     private function salesPeriod(CarbonImmutable $day, CarbonImmutable $month, array $daySales, Builder $monthSales): array
     {
         $money = Money::centsExpression('sales.total');
-        $offset = $month->format('P');
-        $dayExpression = DB::getDriverName() === 'sqlite'
-            ? "date(sales.sold_at, '$offset')"
-            : "date(convert_tz(sales.sold_at, '+00:00', '$offset'))";
+        $dayExpression = $this->localSaleDate($month);
         $dailySales = (clone $monthSales)->selectRaw("$dayExpression AS local_date, SUM($money) AS cents")
             ->groupBy('local_date')->pluck('cents', 'local_date');
 

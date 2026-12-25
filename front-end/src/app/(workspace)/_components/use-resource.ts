@@ -4,9 +4,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApiError, errorMessage, sellRoom } from "@/lib/sell-room";
 
-type Result<T> = { key: string; data: T; error?: never } | { key: string; data?: never; error: string };
+type Result<T> = { key: string; data?: T; error?: string };
 
-export function useResource<T>(path: string | null) {
+const refreshInterval = 4_000;
+
+export function useResource<T>(path: string | null, { live = false }: { live?: boolean } = {}) {
   const router = useRouter();
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result<T>>();
@@ -15,16 +17,50 @@ export function useResource<T>(path: string | null) {
   useEffect(() => {
     if (path === null) return;
     const controller = new AbortController();
-    void sellRoom.read<T>(path, controller.signal).then((data) => {
-      if (!controller.signal.aborted) setResult({ key, data });
-    }).catch((cause: unknown) => {
-      if (controller.signal.aborted) return;
-      if (cause instanceof ApiError && cause.status === 401) router.replace("/login");
-      setResult({ key, error: errorMessage(cause) });
-    });
+    let timer: number | undefined;
+    let running = false;
 
-    return () => controller.abort();
-  }, [path, key, router]);
+    async function refresh(resource: string) {
+      if (running || controller.signal.aborted) return;
+      running = true;
+      window.clearTimeout(timer);
+
+      try {
+        const data = await sellRoom.read<T>(resource, controller.signal);
+        if (!controller.signal.aborted) setResult({ key, data });
+      } catch (cause: unknown) {
+        if (controller.signal.aborted) return;
+        if (cause instanceof ApiError && cause.status === 401) router.replace("/login");
+        setResult((previous) => ({
+          key,
+          data: previous?.key === key ? previous.data : undefined,
+          error: errorMessage(cause),
+        }));
+      } finally {
+        running = false;
+        if (live && !controller.signal.aborted && !document.hidden && navigator.onLine) {
+          timer = window.setTimeout(refreshIfVisible, refreshInterval);
+        }
+      }
+    }
+
+    function refreshIfVisible() {
+      if (path !== null && !document.hidden && navigator.onLine) void refresh(path);
+    }
+
+    void refresh(path);
+    if (live) {
+      document.addEventListener("visibilitychange", refreshIfVisible);
+      window.addEventListener("online", refreshIfVisible);
+    }
+
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refreshIfVisible);
+      window.removeEventListener("online", refreshIfVisible);
+    };
+  }, [path, key, router, live]);
 
   const current = result?.key === key ? result : undefined;
   return {

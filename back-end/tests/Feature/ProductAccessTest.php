@@ -53,6 +53,28 @@ class ProductAccessTest extends TestCase
         $this->postJson('/api/admin/products', [])->assertUnauthorized();
     }
 
+    public function test_checkout_availability_returns_only_requested_active_products_without_costs(): void
+    {
+        $available = Product::create([
+            'code' => 'LIVE', 'name' => 'Available', 'unit_cost' => '0.25',
+            'selling_price' => '0.50', 'reorder_point' => 0,
+        ]);
+        $archived = Product::create([
+            'code' => 'ARCHIVED', 'name' => 'Archived', 'unit_cost' => '0.25',
+            'selling_price' => '0.75', 'reorder_point' => 0,
+        ]);
+        $archived->forceFill(['is_active' => false])->save();
+
+        $path = '/api/inventory/availability';
+        $this->getJson($path)->assertUnauthorized();
+
+        $this->actingAs(User::factory()->create());
+        $this->getJson($path.'?ids=invalid')->assertUnprocessable()->assertJsonValidationErrors('ids');
+        $this->getJson($path.'?'.http_build_query(['ids' => [$available->id, $archived->id]]))
+            ->assertOk()
+            ->assertExactJson(['data' => [['id' => $available->id, 'stock_quantity' => 0, 'selling_price' => '0.50']]]);
+    }
+
     public function test_admin_can_create_a_product_and_its_stock_starts_at_zero(): void
     {
         $this->actingAsAdmin(User::factory()->create(['role' => 'admin']));

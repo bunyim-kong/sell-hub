@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import {
   integer,
   type Page,
@@ -9,6 +10,7 @@ import {
 } from "@/lib/sell-room";
 import { FilterSelect } from "./filter-select";
 import { useText } from "./language";
+import { useWorkspaceHeadingTarget } from "./workspace-shell";
 
 export const statuses: Record<StockStatus, string> = {
   in_stock: "In stock",
@@ -18,22 +20,30 @@ export const statuses: Record<StockStatus, string> = {
 
 export function PageHeading({
   title,
+  titleValues,
   description,
   action,
+  className,
 }: {
   title: string;
+  titleValues?: Record<string, string>;
   description?: string;
   action?: ReactNode;
+  className?: string;
 }) {
   const t = useText();
-  return (
-    <header className="page-header">
+  const target = useWorkspaceHeadingTarget();
+  if (!target) return null;
+
+  return createPortal(
+    <div className={className ? `page-header ${className}` : "page-header"}>
       <div>
-        <h1>{t(title)}</h1>
+        <h1>{t(title, titleValues)}</h1>
         {description && <p>{t(description)}</p>}
       </div>
       {action}
-    </header>
+    </div>,
+    target,
   );
 }
 

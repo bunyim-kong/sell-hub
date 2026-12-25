@@ -1,12 +1,14 @@
 "use client";
 
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { defaultPalette } from "@/lib/palettes";
 import { errorMessage, sellRoom, type Account, type Preferences } from "@/lib/sell-room";
 import { AccountAvatar } from "../_components/account-avatar";
 import { useText } from "../_components/language";
 import { PageHeading } from "../_components/page-ui";
 import { Icon } from "../_components/workspace-icons";
 import { useAccount, useUpdateAccount } from "../_components/workspace-shell";
+import { PalettePicker } from "./palette-picker";
 
 const photoTypes = ["image/jpeg", "image/png", "image/webp"];
 
@@ -294,6 +296,11 @@ export function Profile() {
                   </div>
                 </fieldset>
               </div>
+              <PalettePicker
+                value={account.palette ?? defaultPalette}
+                busy={busy}
+                onChange={(palette) => changePreferences({ palette })}
+              />
               {pending === "preferences" && <p className="subtext" role="status">{t("Saving…")}</p>}
               {notice("preferences")}
             </div>

@@ -7,6 +7,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -16,6 +17,7 @@ import {
   sellRoom,
   type Account,
 } from "@/lib/sell-room";
+import { defaultPalette, palettes } from "@/lib/palettes";
 import { workspaceHref } from "@/lib/workspace-href";
 import { AccountAvatar } from "./account-avatar";
 import { useText, WorkspaceLanguage } from "./language";
@@ -78,6 +80,11 @@ const WorkspaceAccount = createContext<Account | null>(null);
 const UpdateWorkspaceAccount = createContext<
   ((account: Account) => void) | null
 >(null);
+const WorkspaceHeadingTarget = createContext<HTMLElement | null>(null);
+
+export function useWorkspaceHeadingTarget() {
+  return useContext(WorkspaceHeadingTarget);
+}
 
 export function useAccount(): Account {
   const account = useContext(WorkspaceAccount);
@@ -203,16 +210,23 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   const [attempt, setAttempt] = useState(0);
   const theme = account?.theme ?? "light";
   const locale = account?.locale ?? "en";
+  const palette = account?.palette ?? defaultPalette;
 
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = theme;
     root.lang = locale;
+    if (palette !== defaultPalette && Object.hasOwn(palettes, palette)) {
+      root.dataset.palette = palette;
+      root.style.setProperty("--palette-color", palettes[palette][theme === "dark" ? "light" : "dark"]);
+    }
     return () => {
       delete root.dataset.theme;
+      delete root.dataset.palette;
+      root.style.removeProperty("--palette-color");
       root.lang = "en";
     };
-  }, [theme, locale]);
+  }, [theme, locale, palette]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -306,6 +320,13 @@ function WorkspaceContent({
   children: ReactNode;
 }) {
   const t = useText();
+  const pathname = usePathname();
+  const content = useRef<HTMLElement>(null);
+  const [headingTarget, setHeadingTarget] = useState<HTMLElement | null>(null);
+
+  useLayoutEffect(() => {
+    content.current?.scrollTo({ top: 0, left: 0 });
+  }, [pathname]);
 
   return (
     <div className="workspace">
@@ -317,14 +338,19 @@ function WorkspaceContent({
         signingOut={signingOut}
         onSignOut={onSignOut}
       />
-      <main id="workspace-content" className="workspace-content">
-        {error && (
-          <p className="dashboard-error form-error" role="alert">
-            {t(error)}
-          </p>
-        )}
-        {children}
-      </main>
+      <div className="workspace-main">
+        <header className="workspace-header" ref={setHeadingTarget} />
+        <main id="workspace-content" className="workspace-content" ref={content} tabIndex={-1}>
+          {error && (
+            <p className="dashboard-error form-error" role="alert">
+              {t(error)}
+            </p>
+          )}
+          <WorkspaceHeadingTarget.Provider value={headingTarget}>
+            {children}
+          </WorkspaceHeadingTarget.Provider>
+        </main>
+      </div>
     </div>
   );
 }

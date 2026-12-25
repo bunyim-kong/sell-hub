@@ -25,6 +25,7 @@ export function InventoryView({
   const path = reorder ? "/reorder" : admin ? "/admin/inventory" : "/inventory";
   const { data, error, busy, reload } = useResource<Page<Product>>(
     path + filters.query(["q", "status", "page"]),
+    { live: true },
   );
   const pricing = admin && !reorder;
 
